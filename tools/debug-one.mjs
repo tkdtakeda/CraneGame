@@ -1,0 +1,30 @@
+import { PhysicsWorld } from '../src/physics/PhysicsWorld.js';
+import { CabinetPhysics } from '../src/machine/CabinetPhysics.js';
+import { ClawController } from '../src/claw/ClawController.js';
+import { PrizeManager } from '../src/prizes/PrizeManager.js';
+import { EventBus, Events } from '../src/core/EventBus.js';
+import { STAGE_PRESETS } from '../src/stages/stagePresets.js';
+import { DEFAULT_SETTINGS, DIFFICULTY_PRESETS } from '../src/config/difficulty.js';
+import { quatFromEuler } from '../src/core/MathUtil.js';
+/** Debug one grab: node tools/debug-one.mjs <ref> <difficulty> <clawType> <offsetX> <offsetZ> */
+const [ref = 'plush:bear', diff = 'easy', type = 'tri', dx = '0', dz = '0'] = process.argv.slice(2);
+const physics = await PhysicsWorld.create();
+const bus = new EventBus();
+const stage = STAGE_PRESETS.tags;
+new CabinetPhysics(physics, stage.layout);
+const settings = { ...DEFAULT_SETTINGS, ...DIFFICULTY_PRESETS[diff], clawType: type, timeLimit: 0 };
+const prizes = new PrizeManager({ physics, bus }); prizes.setLayout(stage.layout);
+const prize = prizes.spawn(ref, { position: { x: 0, y: 0.08, z: 0 }, rotation: quatFromEuler(0, 0, 0) });
+const claw = new ClawController({ physics, bus, settings, home: { x: +dx, z: +dz } });
+claw.resetToHome();
+await prizes.settle(1.5);
+const fmt = (p) => `(${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)})`;
+console.log('prize settled', fmt(prize.position()));
+for (const part of prize.parts) console.log('  ', part.key, fmt(part.body.translation()));
+bus.on(Events.CLAW_STATE, ({ state }) => {
+  console.log(`t=${physics.time.toFixed(2)} ${state} winch=${claw.winchY.toFixed(3)} head=${fmt(claw.rig.headPosition())} prize=${fmt(prize.position())} slack=${claw.rig.ropeSlack().toFixed(3)}`);
+  if (state === 'lifting' || state === 'settling') for (const a of claw.rig.arms) console.log('   arm', fmt(a.body.translation()));
+});
+claw.requestDrop();
+for (let i = 0; i < 120 * 14; i++) physics.stepOnce();
+console.log('final prize', fmt(prize.position()), 'won', prize.won);

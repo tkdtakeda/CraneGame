@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>3D クレーンゲーム</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Main 3D view: takes the whole window -->
+    <main id="viewport" aria-label="クレーンゲーム本体"></main>
+
+    <!-- Picture-in-picture frame (the second camera is drawn by WebGL underneath) -->
+    <div id="pip-frame" aria-hidden="true"><span class="pip-label">右側面</span></div>
+
+    <!-- Current viewpoint + how to walk around the cabinet -->
+    <div id="view-chip" title="ドラッグ / Q・E キーで台の周りを回り込めます（ダブルクリックで正面）">
+      <span class="view-name">正面</span><span class="view-hint">ドラッグ / Q・E で回り込み</span>
+    </div>
+
+    <!-- Stats (top-left) and play phase (top-centre) -->
+    <div id="hud"></div>
+
+    <!-- Settings: compact icon toolbar + one slide-out drawer (closed by default) -->
+    <nav id="toolbar" aria-label="設定メニュー"></nav>
+    <aside id="drawer" aria-label="設定パネル"></aside>
+
+    <!-- Play controls (bottom-right, thumb reach) -->
+    <div id="controls" aria-label="操作パネル"></div>
+
+    <div id="toasts" aria-live="polite"></div>
+    <div id="celebrate" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+    <div id="loading" role="status">
+      <div class="loading-card">
+        <div class="loading-icon"></div>
+        <p class="loading-text">景品を並べています…</p>
+        <div class="bar"><span></span></div>
+      </div>
+    </div>
+  </div>
+  <noscript>このゲームを遊ぶには JavaScript を有効にしてください。</noscript>
+  <!-- Single bundled script: works when this file is opened directly (file://) -->
+  <script src="dist/game.js"></script>
+</body>
+</html>

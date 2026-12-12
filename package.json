@@ -1,0 +1,31 @@
+{
+  "name": "cranegame",
+  "version": "1.0.0",
+  "description": "リアル物理3Dクレーンゲーム (Three.js + Rapier)",
+  "main": "src/main.js",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=iife --minify --target=es2020 --outfile=dist/game.js",
+    "watch": "esbuild src/main.js --bundle --format=iife --sourcemap --target=es2020 --outfile=dist/game.js --watch",
+    "test": "node tools/sim-test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tkdtakeda/CraneGame.git"
+  },
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/tkdtakeda/CraneGame/issues"
+  },
+  "homepage": "https://github.com/tkdtakeda/CraneGame#readme",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@fortawesome/fontawesome-svg-core": "^7.3.1",
+    "@fortawesome/free-solid-svg-icons": "^7.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "private": true,
+  "type": "module"
+}
