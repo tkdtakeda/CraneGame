@@ -42,6 +42,8 @@ export const MATERIAL = Object.freeze({
   fabric: { friction: 0.9, restitution: 0.02 },
   cardboard: { friction: 0.55, restitution: 0.05 },
   tin: { friction: 0.35, restitution: 0.15 },
+  wood: { friction: 0.42, restitution: 0.12 },   // lacquered wood: hard and slippery
+  vinyl: { friction: 0.6, restitution: 0.15 },   // soft vinyl figures
   plastic: { friction: 0.4, restitution: 0.25 },
   clawMetal: { friction: 0.6, restitution: 0.0 }, // rubber coated tips
   floor: { friction: 0.6, restitution: 0.02 },

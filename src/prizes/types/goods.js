@@ -24,6 +24,14 @@ export const BOX_VARIANTS = Object.freeze({
   },
 });
 
+/** Flat bagged rubber mascots with a hanger tab (light, hook the tab). */
+export const BAG_VARIANTS = Object.freeze({
+  rubberBag: {
+    label: 'ラバーマスコット（袋入り）', size: [0.08, 0.11, 0.012], mass: 0.02, hanger: true,
+    colors: ['#eef4fb', '#5bc0de'], title: 'MASCOT', window: true,
+  },
+});
+
 export const TIN_VARIANTS = Object.freeze({
   candyTin: { label: 'キャンディ缶', r: 0.036, height: 0.1, mass: 0.26, colors: ['#d9534f', '#ffffff'] },
 });

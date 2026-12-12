@@ -28,6 +28,9 @@ export const Materials = {
       color: '#e8f4ff', roughness: 0.1, transparent: true, opacity: 0.45, clearcoat: 1,
     }));
   },
+  metal(color) {
+    return cached(`metal:${color}`, () => new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0.75 }));
+  },
   chrome() {
     return cached('chrome', () => new THREE.MeshStandardMaterial({ color: '#d7dde5', roughness: 0.22, metalness: 0.95 }));
   },

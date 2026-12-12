@@ -1,6 +1,10 @@
-import { PLUSH_VARIANTS, buildPlush, plushRadius } from './types/plush.js';
+import { PLUSH_VARIANTS } from './types/plush.js';
+import { buildSoftToy, softToyRadius } from './types/softToy.js';
 import {
-  BOX_VARIANTS, TIN_VARIANTS, BALL_VARIANTS,
+  DOLL_VARIANTS, ROBOT_VARIANTS, FOOD_VARIANTS, ANIMAL_VARIANTS, BIG_VARIANTS, MASCOT_VARIANTS,
+} from './types/characters.js';
+import {
+  BOX_VARIANTS, BAG_VARIANTS, TIN_VARIANTS, BALL_VARIANTS,
   buildBox, buildTin, buildBall, boxRadius, tinRadius, ballRadius,
 } from './types/goods.js';
 
@@ -43,9 +47,22 @@ class Registry {
 
 export const PrizeRegistry = new Registry();
 
+// Character prizes all share the data-driven soft-toy builder and view.
+const softKinds = [
+  ['plush', 'ぬいぐるみ', PLUSH_VARIANTS],
+  ['animal', 'どうぶつ', ANIMAL_VARIANTS],
+  ['doll', '人形', DOLL_VARIANTS],
+  ['robot', 'ロボット', ROBOT_VARIANTS],
+  ['food', '食べ物キャラ', FOOD_VARIANTS],
+  ['big', '大型', BIG_VARIANTS],
+  ['mascot', 'マスコット', MASCOT_VARIANTS],
+];
+for (const [id, category, variants] of softKinds) {
+  PrizeRegistry.register({ id, category, viewKind: 'soft', variants, build: buildSoftToy, radius: softToyRadius });
+}
 PrizeRegistry.register({
-  id: 'plush', category: 'ぬいぐるみ', viewKind: 'plush',
-  variants: PLUSH_VARIANTS, build: buildPlush, radius: plushRadius,
+  id: 'bag', category: 'マスコット', viewKind: 'box',
+  variants: BAG_VARIANTS, build: buildBox, radius: boxRadius,
 });
 PrizeRegistry.register({
   id: 'box', category: '箱もの', viewKind: 'box',

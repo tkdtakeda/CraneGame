@@ -11,6 +11,7 @@ import { EventBus, Events } from '../src/core/EventBus.js';
 import { STAGE_PRESETS } from '../src/stages/stagePresets.js';
 import { DEFAULT_SETTINGS, DIFFICULTY_PRESETS } from '../src/config/difficulty.js';
 import { quatFromEuler } from '../src/core/MathUtil.js';
+import { PrizeRegistry } from '../src/prizes/PrizeRegistry.js';
 
 async function makeEnv(stageId, difficulty, clawType = 'tri') {
   const physics = await PhysicsWorld.create();
@@ -90,9 +91,25 @@ async function main() {
         }
       }
     }
+  } else if (scenario === 'kinds') {
+    // Every catalog item: settles stably on its own, and can the claw take it?
+    const clawType = process.argv[3] || 'tri';
+    const diff = process.argv[4] || 'easy';
+    for (const { ref } of PrizeRegistry.catalog()) {
+      const env = await makeEnv('tags', diff, clawType);
+      env.prizes.clearAll();
+      env.prizes.spawn(ref, { position: { x: 0, y: 0.1, z: 0 }, rotation: quatFromEuler(0, 0, 0) });
+      await env.prizes.settle(2);
+      const p = env.prizes.prizes[0];
+      const pos = p.position();
+      const speed = Math.hypot(...Object.values(p.core.linvel()));
+      const ok = Number.isFinite(pos.y) && pos.y > 0 && pos.y < 0.15 && speed < 0.05;
+      const r = play(env, pos.x, pos.z);
+      console.log(`${ref.padEnd(20)} rest y=${pos.y.toFixed(3)} v=${speed.toFixed(3)} ${ok ? 'stable' : 'UNSTABLE'}  lifted=${r.lifted ? 'Y' : '-'} won=${r.won.length}`);
+    }
   } else if (scenario === 'pile') {
     const env = await makeEnv('pile', 'easy');
-    env.prizes.populate(env.stage);
+    env.prizes.populate(env.stage, { seed: Number(process.argv[3]) || undefined });
     const t0 = Date.now();
     await env.prizes.settle(3);
     console.log(`settled ${env.prizes.prizes.length} prizes in ${Date.now() - t0}ms`);

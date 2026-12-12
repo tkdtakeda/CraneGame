@@ -85,7 +85,7 @@ export class PrizeBuilder {
   }
 
   /**
-   * Attach a collider. shape: {kind:'ball'|'capsule'|'cuboid'|'roundCuboid'|'cylinder', ...}
+   * Attach a collider. shape: {kind:'ball'|'capsule'|'cuboid'|'roundCuboid'|'softBox'|'cylinder'|'cone'|'hull', ...}
    * at: local position inside the body, rot: euler [x,y,z].
    */
   collider(body, shape, { mass, material, at = [0, 0, 0], rot = [0, 0, 0] }) {
@@ -95,7 +95,13 @@ export class PrizeBuilder {
       case 'ball': desc = R.ColliderDesc.ball(shape.r); break;
       case 'capsule': desc = R.ColliderDesc.capsule(shape.halfHeight, shape.r); break;
       case 'cylinder': desc = R.ColliderDesc.cylinder(shape.halfHeight, shape.r); break;
+      case 'cone': desc = R.ColliderDesc.cone(shape.halfHeight, shape.r); break;
+      case 'softBox':
       case 'roundCuboid': desc = R.ColliderDesc.roundCuboid(shape.hx, shape.hy, shape.hz, shape.round); break;
+      case 'hull':
+        desc = R.ColliderDesc.convexHull(new Float32Array(shape.points.flat()))
+          || R.ColliderDesc.ball(0.03); // hull computation never fails for sane data
+        break;
       default: desc = R.ColliderDesc.cuboid(shape.hx, shape.hy, shape.hz); break;
     }
     desc.setTranslation(at[0], at[1], at[2])

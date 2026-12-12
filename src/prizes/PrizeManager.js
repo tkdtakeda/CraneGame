@@ -56,16 +56,41 @@ export class PrizeManager {
     this.emitChanged();
   }
 
-  spawnPile(pile, rng, source) {
+  /** Expand a pile definition into prize refs (fixed counts and/or a weighted random pool). */
+  pileRefs(pile, rng) {
     const refs = [];
-    for (const item of pile.items) for (let i = 0; i < item.count; i++) refs.push(item.ref);
+    for (const item of pile.items || []) for (let i = 0; i < item.count; i++) refs.push(item.ref);
+    if (pile.pool) {
+      // Weighted draw; a kind is not repeated until every kind has appeared once.
+      const counts = new Map();
+      while (refs.length < pile.total) {
+        const minCount = Math.min(...pile.pool.map((p) => counts.get(p.ref) || 0));
+        const candidates = pile.pool.filter((p) => (counts.get(p.ref) || 0) === minCount);
+        const sum = candidates.reduce((a, p) => a + (p.weight ?? 1), 0);
+        let r = rng.next() * sum;
+        const pick = candidates.find((p) => (r -= p.weight ?? 1) <= 0) || candidates[candidates.length - 1];
+        counts.set(pick.ref, (counts.get(pick.ref) || 0) + 1);
+        refs.push(pick.ref);
+      }
+    }
     // Shuffle so the pile mixes kinds.
     for (let i = refs.length - 1; i > 0; i--) {
       const j = Math.floor(rng.next() * (i + 1));
       [refs[i], refs[j]] = [refs[j], refs[i]];
     }
-    const area = pile.area;
+    return refs;
+  }
+
+  spawnPile(pile, rng, source) {
     const cell = pile.cell ?? 0.14;
+    // Long items (pillows, seals ...) go on the top layer so they never start overlapping neighbours.
+    const isBig = (ref) => {
+      const { kind, variant } = PrizeRegistry.resolve(ref);
+      return kind.radius(variant) > cell * 0.7;
+    };
+    const all = this.pileRefs(pile, rng);
+    const refs = [...all.filter((r) => !isBig(r)), ...all.filter(isBig)];
+    const area = pile.area;
     const cols = Math.max(1, Math.floor((area.x1 - area.x0) / cell));
     const rows = Math.max(1, Math.floor((area.z1 - area.z0) / cell));
     const cells = [];
@@ -79,16 +104,26 @@ export class PrizeManager {
       }
     }
     if (cells.length === 0) return;
+    const smallCount = refs.filter((r) => !isBig(r)).length;
+    const topLayer = Math.ceil(smallCount / cells.length);
+    let bigIndex = 0;
     refs.forEach((ref, i) => {
-      const cellPos = cells[i % cells.length];
-      const layer = Math.floor(i / cells.length);
-      const lying = rng.next() < (pile.lyingRatio ?? 0.35);
+      const big = i >= smallCount;
+      const { variant } = PrizeRegistry.resolve(ref);
+      const flat = variant.spec?.flat;
+      let cellPos, y;
+      if (big) {
+        // Spread big items over the area, stacked above everything else.
+        cellPos = cells[Math.floor((bigIndex + 0.5) * cells.length / Math.max(1, refs.length - smallCount)) % cells.length];
+        y = 0.12 + (topLayer + bigIndex) * 0.15;
+        bigIndex++;
+      } else {
+        cellPos = cells[i % cells.length];
+        y = 0.09 + Math.floor(i / cells.length) * 0.15;
+      }
+      const lying = !flat && rng.next() < (pile.lyingRatio ?? 0.35);
       const pose = {
-        position: {
-          x: cellPos.x + rng.range(-0.015, 0.015),
-          y: 0.09 + layer * 0.15,
-          z: cellPos.z + rng.range(-0.015, 0.015),
-        },
+        position: { x: cellPos.x + rng.range(-0.015, 0.015), y, z: cellPos.z + rng.range(-0.015, 0.015) },
         rotation: quatFromEuler(lying ? rng.pick([-1.4, 1.4]) : rng.range(-0.2, 0.2), rng.range(0, Math.PI * 2), rng.range(-0.2, 0.2)),
       };
       this.spawn(ref, pose, source);

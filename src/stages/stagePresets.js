@@ -42,8 +42,8 @@ const rightChute = frontRightChute();
 export const STAGE_PRESETS = Object.freeze({
   pile: {
     id: 'pile',
-    label: 'ぬいぐるみ山積み',
-    description: 'ぬいぐるみを中心に、箱やカプセルが折り重なった定番の台です。',
+    label: 'キャラクター山積み',
+    description: 'ぬいぐるみ・人形・ロボ・食べ物キャラなど全種類から毎回ランダムに山積み。',
     icon: 'fa-mountain',
     seed: 1201,
     layout: {
@@ -55,19 +55,22 @@ export const STAGE_PRESETS = Object.freeze({
     },
     pile: {
       // Piled toward the back/right so prizes overlap and lean on each other.
+      // 26 prizes drawn from the whole character pool: "並べ直す" changes the line-up.
       area: { x0: -0.3, x1: 0.36, z0: -0.27, z1: 0.2 },
       cell: 0.12,
-      lyingRatio: 0.4,
-      items: [
-        { ref: 'plush:bear', count: 4 },
-        { ref: 'plush:bunny', count: 4 },
-        { ref: 'plush:cat', count: 4 },
-        { ref: 'plush:chick', count: 3 },
-        { ref: 'plush:jumbo', count: 2 },
-        { ref: 'ball:capsule', count: 2 },
-        { ref: 'ball:capsulePink', count: 2 },
-        { ref: 'box:smallBox', count: 2 },
-        { ref: 'tin:candyTin', count: 1 },
+      lyingRatio: 0.35,
+      total: 26,
+      pool: [
+        { ref: 'plush:bear', weight: 2 }, { ref: 'plush:bunny', weight: 2 }, { ref: 'plush:cat', weight: 2 },
+        { ref: 'plush:chick' }, { ref: 'plush:panda', weight: 2 }, { ref: 'plush:jumbo', weight: 0.6 },
+        { ref: 'animal:penguin', weight: 1.5 }, { ref: 'animal:dino' }, { ref: 'animal:seal' }, { ref: 'animal:frog' },
+        { ref: 'doll:yarnDoll' }, { ref: 'doll:kokeshi' },
+        { ref: 'robot:tinRobot' }, { ref: 'robot:roundRobot' },
+        { ref: 'food:onigiri' }, { ref: 'food:shokupan' }, { ref: 'food:donut' }, { ref: 'food:ebiFry' },
+        { ref: 'big:pillowCat', weight: 0.5 },
+        { ref: 'mascot:keychain', weight: 1.5 }, { ref: 'bag:rubberBag' },
+        { ref: 'ball:capsule' }, { ref: 'ball:capsulePink' },
+        { ref: 'box:smallBox', weight: 0.7 }, { ref: 'tin:candyTin', weight: 0.5 },
       ],
     },
   },
