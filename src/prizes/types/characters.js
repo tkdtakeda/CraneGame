@@ -1,4 +1,4 @@
-import { capsuleLimb, eyes, cheeks } from './softToy.js';
+import { capsuleLimb, eyes, cheeks, eulerYTo, scaleSpec } from './softToy.js';
 
 /**
  * Original character prizes (all designs are this game's own).
@@ -59,6 +59,61 @@ export const DOLL_VARIANTS = Object.freeze({
   },
 });
 
+
+/* ---------------- ネコメカ（オリジナル：角ばった頭・金属の三角耳・LED顔・ばねしっぽ・車輪） ---------------- */
+const MECHA_PALETTES = Object.freeze({
+  silver: { body: '#b9c2cc', head: '#d4dae0', accent: '#ff8a3d', bodyLook: 'tin', led: '#7dffd0' },
+  mint: { body: '#a8e0cf', head: '#fff4dc', accent: '#3f9f86', bodyLook: 'vinyl', led: '#ffd24d' },
+  pink: { body: '#ffffff', head: '#fafafa', accent: '#f48fb1', bodyLook: 'vinyl', led: '#ff9ccf' },
+});
+
+function nekoMechaSpec(pal, { armStiffness = 140, tailStiffness = 30 } = {}) {
+  const metal = '#8f9aa5';
+  const tailDir = [0, 0.55, -1];
+  const tailRot = eulerYTo(tailDir);
+  const n = Math.hypot(...tailDir);
+  const along = (t) => tailDir.map((c) => (c / n) * t);
+  return {
+    material: 'vinyl', radius: 0.07,
+    core: [
+      { shape: { kind: 'roundCuboid', hx: 0.026, hy: 0.026, hz: 0.02, round: 0.008 }, at: [0, 0, 0], color: pal.body, look: pal.bodyLook },
+      { shape: { kind: 'roundCuboid', hx: 0.032, hy: 0.025, hz: 0.026, round: 0.008 }, at: [0, 0.058, 0], color: pal.head, look: pal.bodyLook },
+      // Metal triangle ears: rigid, so claw toes can hook them.
+      { shape: { kind: 'cone', halfHeight: 0.011, r: 0.011 }, at: [-0.022, 0.096, 0], rot: [0, 0, 0.35], color: metal, look: 'tin' },
+      { shape: { kind: 'cone', halfHeight: 0.011, r: 0.011 }, at: [0.022, 0.096, 0], rot: [0, 0, -0.35], color: metal, look: 'tin' },
+      // Wheels instead of feet keep it upright.
+      { shape: { kind: 'cylinder', halfHeight: 0.007, r: 0.012 }, at: [-0.018, -0.04, 0], rot: [0, 0, PI / 2], color: '#4a5560', look: 'vinyl' },
+      { shape: { kind: 'cylinder', halfHeight: 0.007, r: 0.012 }, at: [0.018, -0.04, 0], rot: [0, 0, PI / 2], color: '#4a5560', look: 'vinyl' },
+    ],
+    details: [
+      // LED face screen.
+      { shape: { kind: 'cuboid', hx: 0.025, hy: 0.017, hz: 0.001 }, at: [0, 0.058, 0.0345], color: '#1d2b3a', look: 'vinyl' },
+      ...[-1, 1].map((sx) => ({ shape: { kind: 'ellipsoid', rx: 0.0045, ry: 0.006, rz: 0.0015 }, at: [sx * 0.011, 0.062, 0.0356], color: pal.led, look: 'lamp' })),
+      ...[-1, 1].map((sx) => ({ shape: { kind: 'cuboid', hx: 0.0035, hy: 0.0008, hz: 0.001 }, at: [sx * 0.003, 0.05, 0.0358], rot: [0, 0, sx * 0.6], color: pal.led, look: 'lamp' })),
+      // Inner ear plates.
+      { shape: { kind: 'cone', halfHeight: 0.007, r: 0.006 }, at: [-0.022, 0.094, 0.007], rot: [0, 0, 0.35], color: pal.accent, look: 'vinyl' },
+      { shape: { kind: 'cone', halfHeight: 0.007, r: 0.006 }, at: [0.022, 0.094, 0.007], rot: [0, 0, -0.35], color: pal.accent, look: 'vinyl' },
+      // Antenna.
+      { shape: { kind: 'cylinder', halfHeight: 0.008, r: 0.0018 }, at: [0, 0.1, 0], color: metal, look: 'tin' },
+      { shape: { kind: 'ball', r: 0.0045 }, at: [0, 0.11, 0], color: pal.accent, look: 'lamp' },
+      // Chest control panel.
+      { shape: { kind: 'cuboid', hx: 0.015, hy: 0.01, hz: 0.001 }, at: [0, 0.004, 0.0285], color: pal.accent, look: 'vinyl' },
+      ...['#ffd24d', '#7dffd0', '#ff6b6b'].map((c, i) => ({ shape: { kind: 'ball', r: 0.0025 }, at: [(i - 1) * 0.008, 0.004, 0.0298], color: c, look: 'lamp' })),
+      // Wheel hubs.
+      ...[-1, 1].map((sx) => ({ shape: { kind: 'cylinder', halfHeight: 0.0075, r: 0.005 }, at: [sx * 0.018, -0.04, 0], rot: [0, 0, PI / 2], color: pal.accent, look: 'vinyl' })),
+      // Spring tail coils and tip.
+      ...[0.008, 0.016, 0.024, 0.032].map((t) => ({ shape: { kind: 'cylinder', halfHeight: 0.0014, r: 0.0085 }, at: along(t), rot: tailRot, color: metal, look: 'tin', part: 'tail' })),
+      { shape: { kind: 'ball', r: 0.0075 }, at: along(0.044), color: pal.accent, look: 'lamp', part: 'tail' },
+    ],
+    limbs: [
+      capsuleLimb('armL', [-0.034, 0.012, 0], [-0.8, -0.6, 0.15], 0.012, 0.009, pal.accent, { stiffness: armStiffness, massRatio: 0.07 }),
+      capsuleLimb('armR', [0.034, 0.012, 0], [0.8, -0.6, 0.15], 0.012, 0.009, pal.accent, { stiffness: armStiffness, massRatio: 0.07 }),
+      capsuleLimb('tail', [0, -0.012, -0.028], tailDir, 0.018, 0.006, metal, { stiffness: tailStiffness, massRatio: 0.05 }),
+    ],
+    ring: null,
+  };
+}
+
 /* ---------------- ロボット ---------------- */
 export const ROBOT_VARIANTS = Object.freeze({
   tinRobot: {
@@ -109,6 +164,9 @@ export const ROBOT_VARIANTS = Object.freeze({
       ring: null,
     },
   },
+  nekoMechaSilver: { label: 'ネコメカ（シルバー）', mass: 0.09, spec: nekoMechaSpec(MECHA_PALETTES.silver) },
+  nekoMechaMint: { label: 'ネコメカ（ミント）', mass: 0.09, spec: nekoMechaSpec(MECHA_PALETTES.mint) },
+  nekoMechaPink: { label: 'ネコメカ（ピンク）', mass: 0.09, spec: nekoMechaSpec(MECHA_PALETTES.pink) },
 });
 
 /* ---------------- 食べ物キャラ ---------------- */
@@ -154,6 +212,34 @@ function sprinkles() {
   return list;
 }
 
+
+/** Cream crumb face of a bread slice (front: side=1, back: side=-1). */
+function sliceFace(z, side) {
+  const zz = z + side * 0.0012;
+  return [
+    { shape: { kind: 'cuboid', hx: 0.034, hy: 0.027, hz: 0.001 }, at: [0, -0.009, z], color: '#fff2d6', look: 'felt' },
+    { shape: { kind: 'cylinder', halfHeight: 0.001, r: 0.021 }, at: [-0.017, 0.026, z], rot: [PI / 2, 0, 0], color: '#fff2d6', look: 'felt' },
+    { shape: { kind: 'cylinder', halfHeight: 0.001, r: 0.021 }, at: [0.017, 0.026, z], rot: [PI / 2, 0, 0], color: '#fff2d6', look: 'felt' },
+    ...eyes(0.013, 0.01, zz + side * 0.002, 0.0055),
+    ...cheeks(0.024, -0.001, zz, 0.006),
+    { shape: { kind: 'ellipsoid', rx: 0.005, ry: 0.003, rz: 0.0015 }, at: [0, -0.001, zz], color: '#c8475a', look: 'felt' },
+  ];
+}
+
+/** Toasted top/bottom of a lying slice, with a face (top: side=1). */
+function toastFace(side) {
+  const y = side * 0.0083;
+  const yy = side * 0.0092;
+  return [
+    { shape: { kind: 'cuboid', hx: 0.03, hy: 0.0006, hz: 0.021 }, at: [0, y, 0.008], color: '#e3a95f', look: 'felt' },
+    { shape: { kind: 'cylinder', halfHeight: 0.0006, r: 0.021 }, at: [-0.016, y, -0.016], color: '#e3a95f', look: 'felt' },
+    { shape: { kind: 'cylinder', halfHeight: 0.0006, r: 0.021 }, at: [0.016, y, -0.016], color: '#e3a95f', look: 'felt' },
+    ...eyes(0.012, yy, 0.012, 0.0048),
+    ...[-1, 1].map((sx) => ({ shape: { kind: 'ellipsoid', rx: 0.0055, ry: 0.0012, rz: 0.004 }, at: [sx * 0.022, y + side * 0.0006, 0.019], color: '#f6a5b5', look: 'felt' })),
+    { shape: { kind: 'ellipsoid', rx: 0.004, ry: 0.0012, rz: 0.0028 }, at: [0, y + side * 0.0006, 0.02], color: '#c8475a', look: 'felt' },
+  ];
+}
+
 export const FOOD_VARIANTS = Object.freeze({
   onigiri: {
     label: 'おにぎりくん', mass: 0.05,
@@ -179,13 +265,53 @@ export const FOOD_VARIANTS = Object.freeze({
         { shape: { kind: 'cylinder', halfHeight: 0.018, r: 0.025 }, at: [0.017, 0.026, 0], rot: [PI / 2, 0, 0], color: '#d9984f' },
       ],
       details: [
-        { shape: { kind: 'cuboid', hx: 0.034, hy: 0.027, hz: 0.001 }, at: [0, -0.009, 0.0185], color: '#fff2d6', look: 'felt' },
-        { shape: { kind: 'cylinder', halfHeight: 0.001, r: 0.021 }, at: [-0.017, 0.026, 0.0185], rot: [PI / 2, 0, 0], color: '#fff2d6', look: 'felt' },
-        { shape: { kind: 'cylinder', halfHeight: 0.001, r: 0.021 }, at: [0.017, 0.026, 0.0185], rot: [PI / 2, 0, 0], color: '#fff2d6', look: 'felt' },
-        ...eyes(0.012, 0.008, 0.02, 0.0042),
-        ...cheeks(0.022, -0.002, 0.0195, 0.005),
+        ...sliceFace(0.0185, 1),
+        ...sliceFace(-0.0185, -1),
       ],
       ring: { attach: [0, 0.05, 0] },
+    },
+  },
+  loafBread: {
+    label: '山型食パンくん', mass: 0.07,
+    spec: {
+      material: 'fabric', radius: 0.07,
+      core: [
+        { shape: { kind: 'roundCuboid', hx: 0.03, hy: 0.022, hz: 0.034, round: 0.008 }, at: [0, -0.012, 0], color: '#c98a45' },
+        { shape: { kind: 'cylinder', halfHeight: 0.0415, r: 0.02 }, at: [-0.017, 0.016, 0], rot: [PI / 2, 0, 0], color: '#c98a45' },
+        { shape: { kind: 'cylinder', halfHeight: 0.0415, r: 0.02 }, at: [0.017, 0.016, 0], rot: [PI / 2, 0, 0], color: '#c98a45' },
+      ],
+      details: [
+        { shape: { kind: 'cuboid', hx: 0.032, hy: 0.024, hz: 0.0008 }, at: [0, -0.012, 0.0423], color: '#fff2d6', look: 'felt' },
+        { shape: { kind: 'cylinder', halfHeight: 0.0008, r: 0.0165 }, at: [-0.017, 0.016, 0.0423], rot: [PI / 2, 0, 0], color: '#fff2d6', look: 'felt' },
+        { shape: { kind: 'cylinder', halfHeight: 0.0008, r: 0.0165 }, at: [0.017, 0.016, 0.0423], rot: [PI / 2, 0, 0], color: '#fff2d6', look: 'felt' },
+        ...eyes(0.013, 0.004, 0.044, 0.0058),
+        ...cheeks(0.023, -0.008, 0.0432, 0.0065),
+        { shape: { kind: 'ellipsoid', rx: 0.0055, ry: 0.0035, rz: 0.0015 }, at: [0, -0.008, 0.0435], color: '#c8475a', look: 'felt' },
+      ],
+      limbs: [
+        capsuleLimb('armL', [-0.038, -0.008, 0.012], [-1, -0.6, 0.25], 0.01, 0.008, '#c98a45'),
+        capsuleLimb('armR', [0.038, -0.008, 0.012], [1, -0.6, 0.25], 0.01, 0.008, '#c98a45'),
+        capsuleLimb('legL', [-0.018, -0.042, 0.024], [-0.1, -0.3, 1], 0.009, 0.009, '#b97a38'),
+        capsuleLimb('legR', [0.018, -0.042, 0.024], [0.1, -0.3, 1], 0.009, 0.009, '#b97a38'),
+      ],
+      ring: { attach: [0, 0.04, 0] },
+    },
+  },
+  toast: {
+    label: 'トーストちゃん', mass: 0.04,
+    spec: {
+      material: 'fabric', radius: 0.06, flat: true,
+      core: [
+        { shape: { kind: 'roundCuboid', hx: 0.033, hy: 0.005, hz: 0.024, round: 0.003 }, at: [0, 0, 0.008], color: '#b8692c' },
+        { shape: { kind: 'cylinder', halfHeight: 0.008, r: 0.024 }, at: [-0.016, 0, -0.016], color: '#b8692c' },
+        { shape: { kind: 'cylinder', halfHeight: 0.008, r: 0.024 }, at: [0.016, 0, -0.016], color: '#b8692c' },
+      ],
+      details: [
+        ...toastFace(1),
+        ...toastFace(-1),
+        { shape: { kind: 'roundCuboid', hx: 0.011, hy: 0.0028, hz: 0.011, round: 0.0018 }, at: [0.004, 0.0115, -0.014], rot: [0, 0.4, 0], color: '#ffe680', look: 'vinyl' },
+      ],
+      ring: null,
     },
   },
   donut: {
@@ -365,6 +491,10 @@ export const BIG_VARIANTS = Object.freeze({
       ],
       ring: { attach: [-0.15, 0.053, 0] },
     },
+  },
+  nekoMechaBig: {
+    label: 'でかネコメカ', mass: 0.32,
+    spec: scaleSpec(nekoMechaSpec(MECHA_PALETTES.silver, { armStiffness: 450, tailStiffness: 110 }), 1.5),
   },
 });
 

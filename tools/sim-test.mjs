@@ -95,7 +95,9 @@ async function main() {
     // Every catalog item: settles stably on its own, and can the claw take it?
     const clawType = process.argv[3] || 'tri';
     const diff = process.argv[4] || 'easy';
+    const filter = process.argv[5]; // optional substring, e.g. "neko"
     for (const { ref } of PrizeRegistry.catalog()) {
+      if (filter && !ref.includes(filter)) continue;
       const env = await makeEnv('tags', diff, clawType);
       env.prizes.clearAll();
       env.prizes.spawn(ref, { position: { x: 0, y: 0.1, z: 0 }, rotation: quatFromEuler(0, 0, 0) });

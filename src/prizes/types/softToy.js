@@ -70,6 +70,31 @@ export function ringSegments(radius, wire, segments = RING_DEFAULT.segments) {
   return list;
 }
 
+const SCALED_KEYS = ['r', 'halfHeight', 'hx', 'hy', 'hz', 'round', 'radius', 'tube', 'rx', 'ry', 'rz'];
+
+/**
+ * Uniformly scale a spec (shapes, positions, hinges, ring attach point).
+ * Ball-chain loops keep their real-world size.
+ */
+export function scaleSpec(spec, s) {
+  const sv = (a) => a && a.map((x) => x * s);
+  const shape = (sh) => {
+    const o = { ...sh };
+    for (const k of SCALED_KEYS) if (o[k] != null) o[k] *= s;
+    if (o.points) o.points = o.points.map(sv);
+    return o;
+  };
+  const part = (p) => ({ ...p, shape: shape(p.shape), at: sv(p.at) });
+  return {
+    ...spec,
+    radius: (spec.radius ?? 0.075) * s,
+    core: spec.core.map(part),
+    details: (spec.details || []).map(part),
+    limbs: (spec.limbs || []).map((l) => ({ ...l, hinge: sv(l.hinge), parts: l.parts.map(part) })),
+    ring: spec.ring ? { ...spec.ring, attach: sv(spec.ring.attach) } : null,
+  };
+}
+
 export function approxVolume(shape) {
   switch (shape.kind) {
     case 'ball': return (4 / 3) * Math.PI * shape.r ** 3;
