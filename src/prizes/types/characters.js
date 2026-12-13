@@ -485,7 +485,7 @@ export const BIG_VARIANTS = Object.freeze({
       ],
       limbs: [
         {
-          key: 'tailHalf', hinge: [-0.002, 0, 0], massRatio: 0.45, stiffness: 25, damping: 3,
+          key: 'tailHalf', hinge: [-0.002, 0, 0], massRatio: 0.45, stiffness: 25,
           parts: [{ shape: { kind: 'capsule', halfHeight: 0.05, r: 0.042 }, at: [0.092, 0, 0], rot: [0, 0, PI / 2], color: '#f0c27b' }],
         },
       ],

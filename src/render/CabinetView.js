@@ -59,7 +59,6 @@ export class CabinetView {
     for (const gd of layout.guards || []) {
       const m = new THREE.Mesh(new THREE.BoxGeometry(gd.x1 - gd.x0, gd.h, gd.z1 - gd.z0), Materials.acrylic());
       m.position.set((gd.x0 + gd.x1) / 2, gd.h / 2, (gd.z0 + gd.z1) / 2);
-      m.renderOrder = 2;
       g.add(m);
       const edge = new THREE.Mesh(new THREE.BoxGeometry(gd.x1 - gd.x0 + 0.002, 0.004, gd.z1 - gd.z0 + 0.002), Materials.plastic('#9cc3ea'));
       edge.position.set((gd.x0 + gd.x1) / 2, gd.h, (gd.z0 + gd.z1) / 2);
@@ -102,7 +101,8 @@ export class CabinetView {
     back.receiveShadow = true;
     g.add(back);
 
-    // Glass: left, right, front.
+    // Glass: left, right, front. It is the outermost layer (the camera is always
+    // outside), so it is drawn after everything else inside the cabinet.
     const glass = Materials.glass();
     const side = new THREE.PlaneGeometry(CABINET.depth, H);
     for (const sx of [-1, 1]) {
@@ -118,6 +118,7 @@ export class CabinetView {
     g.add(front);
 
     this.buildFrame(hw, hd, H, wt);
+    this.buildLowerShell(hw, hd, wt, layout);
     this.buildGantryRails(hw, hd);
   }
 
@@ -132,12 +133,20 @@ export class CabinetView {
       g.add(m);
     }
     // Top canopy with a light strip.
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(CABINET.width + 0.12, 0.08, CABINET.depth + 0.12), frame);
+    // The canopy has its own materials: it turns see-through while the camera
+    // looks down from above it (top view), see adaptTo().
+    this.canopyMats = [
+      new THREE.MeshStandardMaterial({ color: '#284b73', roughness: 0.4, metalness: 0.05 }),
+      new THREE.MeshStandardMaterial({ color: '#fff6e0', emissive: '#fff6e0', emissiveIntensity: 2 }),
+    ];
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(CABINET.width + 0.12, 0.08, CABINET.depth + 0.12), this.canopyMats[0]);
     canopy.position.set(0, H + 0.04, 0);
     g.add(canopy);
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(CABINET.width - 0.04, 0.006, 0.02), Materials.emissive('#fff6e0', 2));
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(CABINET.width - 0.04, 0.006, 0.02), this.canopyMats[1]);
     strip.position.set(0, H - 0.004, hd - 0.03);
     g.add(strip);
+    this.canopyBottomY = H;
+    this.canopyCutaway = null;
     // Lower cabinet body below the floor (front panel).
     const base = new THREE.Mesh(
       new THREE.BoxGeometry(CABINET.width + 0.07, 0.3, CABINET.depth + 0.07),
@@ -145,10 +154,66 @@ export class CabinetView {
     );
     base.position.set(0, -CABINET.pitDepth - 0.17, 0);
     g.add(base);
-    // Lower front glass (shows the pit).
-    const lowGlass = new THREE.Mesh(new THREE.PlaneGeometry(CABINET.width, CABINET.pitDepth), Materials.glass());
-    lowGlass.position.set(0, -CABINET.pitDepth / 2, hd + wt / 2);
-    g.add(lowGlass);
+  }
+
+  /**
+   * Opaque body between the base and the prize floor, so the space under the
+   * floor never shows through from the side. The front has a window in front
+   * of each chute (like a prize-out door) to watch prizes fall.
+   */
+  buildLowerShell(hw, hd, wt, layout) {
+    const g = this.group;
+    const body = Materials.painted('#2f5d8c', 0.45);
+    const top = 0, bottom = -CABINET.pitDepth - 0.02;
+    const h = top - bottom, cy = (top + bottom) / 2;
+    const panel = (sx, sy, sz, x, y, z, mat = body) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+      m.position.set(x, y, z);
+      m.receiveShadow = true;
+      g.add(m);
+      return m;
+    };
+    // Sides and back (full height of the machine at the back, so its edge is solid too).
+    for (const sx of [-1, 1]) panel(wt, h, CABINET.depth + 2 * wt, sx * (hw + wt / 2), cy, 0);
+    // Sits just behind the artwork plane (no coplanar faces → no z-fighting).
+    panel(CABINET.width + 2 * wt, CABINET.height + h, wt, 0, (CABINET.height + bottom) / 2, -hd - wt * 2.1);
+
+    // Front with windows in front of the chutes.
+    const winTop = -0.04, winBottom = bottom + 0.05;
+    const spans = mergeSpans(layout.dropZones.map((z) => [Math.max(-hw, z.x0), Math.min(hw, z.x1)]));
+    const z = hd + wt / 2;
+    let x = -hw - wt;
+    for (const [x0, x1] of [...spans, [hw + wt, hw + wt]]) {
+      if (x0 > x) panel(x0 - x, h, wt, (x + x0) / 2, cy, z);
+      if (x1 > x0) {
+        panel(x1 - x0, top - winTop, wt, (x0 + x1) / 2, (top + winTop) / 2, z);
+        panel(x1 - x0, winBottom - bottom, wt, (x0 + x1) / 2, (winBottom + bottom) / 2, z);
+        const glass = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, winTop - winBottom), Materials.glass());
+        glass.position.set((x0 + x1) / 2, (winTop + winBottom) / 2, z + wt / 2 + 0.001);
+        glass.renderOrder = 3;
+        g.add(glass);
+      }
+      x = Math.max(x, x1);
+    }
+  }
+
+  /**
+   * Call before rendering with each camera. Looking down from above the
+   * canopy (top view), the canopy becomes a faint see-through cutaway;
+   * from anywhere else it is solid. Keeps depth order correct for both
+   * the main view and the picture-in-picture view.
+   */
+  adaptTo(camera) {
+    if (!this.canopyMats) return;
+    const cut = camera.position.y > this.canopyBottomY + 0.12;
+    if (cut === this.canopyCutaway) return;
+    this.canopyCutaway = cut;
+    for (const m of this.canopyMats) {
+      m.transparent = cut;
+      m.opacity = cut ? 0.12 : 1;
+      m.depthWrite = !cut;
+      m.needsUpdate = true;
+    }
   }
 
   buildGantryRails(hw, hd) {
@@ -167,5 +232,18 @@ export class CabinetView {
       this.group.remove(child);
       child.geometry?.dispose();
     }
+    for (const m of this.canopyMats || []) m.dispose();
+    this.canopyMats = null;
   }
+}
+
+/** Merge overlapping [x0, x1] ranges (sorted). */
+function mergeSpans(spans) {
+  const out = [];
+  for (const [a, b] of spans.filter(([a, b]) => b > a).sort((p, q) => p[0] - q[0])) {
+    const last = out[out.length - 1];
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+    else out.push([a, b]);
+  }
+  return out;
 }

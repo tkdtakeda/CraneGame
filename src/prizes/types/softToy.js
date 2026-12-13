@@ -7,7 +7,9 @@ import { MATERIAL } from '../../config/machine.js';
  * {
  *   material: 'fabric' | 'wood' | 'tin' | 'vinyl' | 'plastic',   // physics material
  *   core:    [{ shape, at, rot, color, look? }],   // one rigid compound body
- *   limbs:   [{ key, hinge, parts:[{shape,at,rot,color}], massRatio?, stiffness?, damping? }],
+ *   limbs:   [{ key, hinge, parts:[{shape,at,rot,color}], massRatio?, stiffness?, dampingRatio? }],
+ *            // stiffness = natural frequency² (rad²/s²) of the limb on its seam,
+ *            // dampingRatio ζ of the stuffing/seam friction (default 0.7)
  *   details: [{ shape, at, rot, color, look?, part? }],  // visual only (eyes, prints ...)
  *   ring:    { attach:[x,y,z], radius?, wire? } | null, // ball-chain loop to hook
  *   radius:  number,  // rough size for pile placement
@@ -112,6 +114,56 @@ export function approxVolume(shape) {
   }
 }
 
+/* ---------- joint dynamics (physically scaled) ---------- */
+
+const GRAVITY = 9.81;
+/** Seam + stuffing friction of plush limbs: near critical damping (a few small wobbles). */
+export const LIMB_DAMPING_RATIO = 0.7;
+/** Ball-chain friction (beads rubbing in the eyelet): a hanging tag settles in a few swings. */
+export const CHAIN_DAMPING_RATIO = 0.3;
+
+/** Rough half-extent of a shape (for its own moment of inertia). */
+function halfExtent(shape) {
+  switch (shape.kind) {
+    case 'ball': return shape.r;
+    case 'capsule': return shape.halfHeight + shape.r;
+    case 'cylinder':
+    case 'cone': return Math.max(shape.halfHeight, shape.r);
+    case 'hull': return Math.max(...shape.points.map((p) => Math.hypot(p[0], p[1], p[2])));
+    default: return Math.max(shape.hx, shape.hy, shape.hz) + (shape.round || 0);
+  }
+}
+
+/** Moment of inertia of a limb about its hinge (parallel-axis theorem). */
+export function inertiaAboutHinge(parts, mass) {
+  const vol = parts.reduce((a, p) => a + approxVolume(p.shape), 0);
+  let I = 0;
+  for (const p of parts) {
+    const m = (mass * approxVolume(p.shape)) / vol;
+    const d2 = p.at[0] ** 2 + p.at[1] ** 2 + p.at[2] ** 2;
+    I += m * (d2 + halfExtent(p.shape) ** 2 / 3);
+  }
+  return I;
+}
+
+/**
+ * Spring-damper of a joint as real torques (N·m/rad, N·m·s/rad):
+ * k = I·ω², c = 2·ζ·I·ω. Force-based, so heavier/longer limbs swing slower
+ * and every swing loses energy — a damped oscillation under gravity.
+ */
+export function jointSpring(I, omega, zeta) {
+  return { stiffness: I * omega * omega, damping: 2 * zeta * I * omega };
+}
+
+/** Configure the three angular motors of a spherical joint. */
+function setSphericalSpring(R, joint, { stiffness, damping }) {
+  const proto = R.SphericalImpulseJoint.prototype; // Rapier 0.21 returns spherical joints untyped
+  for (const axis of [R.JointAxis.AngX, R.JointAxis.AngY, R.JointAxis.AngZ]) {
+    proto.configureMotorModel.call(joint, axis, R.MotorModel.ForceBased);
+    proto.configureMotorPosition.call(joint, axis, 0, stiffness, damping);
+  }
+}
+
 /* ---------- physics builder (registered in PrizeRegistry) ---------- */
 
 const vec = (a) => ({ x: a[0], y: a[1], z: a[2] });
@@ -139,10 +191,10 @@ export function buildSoftToy(builder, prize) {
   prize.addPart('core', core, true);
 
   // Limbs on spring-loaded ball joints (stuffing / soft vinyl springs back).
-  const motor = R.SphericalImpulseJoint.prototype.configureMotorPosition; // Rapier 0.21 returns spherical joints untyped
   for (const l of limbs) {
     const hinge = vec(l.hinge);
-    const body = builder.body(hinge, { angularDamping: 1.5, linearDamping: 0.1 });
+    // Air drag only; energy loss of the swing comes from the joint friction below.
+    const body = builder.body(hinge, { angularDamping: 0.05, linearDamping: 0.05 });
     const limbMass = m * (l.massRatio ?? 0.06);
     const vol = l.parts.reduce((a, p) => a + approxVolume(p.shape), 0);
     for (const p of l.parts) {
@@ -150,9 +202,8 @@ export function buildSoftToy(builder, prize) {
     }
     const joint = builder.physics.createJoint(R.JointData.spherical(hinge, { x: 0, y: 0, z: 0 }), core, body);
     joint.setContactsEnabled(false);
-    for (const axis of [R.JointAxis.AngX, R.JointAxis.AngY, R.JointAxis.AngZ]) {
-      motor.call(joint, axis, 0, l.stiffness ?? 60, l.damping ?? 4);
-    }
+    const I = inertiaAboutHinge(l.parts, limbMass);
+    setSphericalSpring(R, joint, jointSpring(I, Math.sqrt(l.stiffness ?? 60), l.dampingRatio ?? LIMB_DAMPING_RATIO));
     prize.addPart(l.key, body);
     prize.addJoint(joint);
   }
@@ -162,15 +213,18 @@ export function buildSoftToy(builder, prize) {
     const radius = spec.ring.radius ?? RING_DEFAULT.radius;
     const wire = spec.ring.wire ?? RING_DEFAULT.wire;
     const a = spec.ring.attach;
-    const ring = builder.body({ x: a[0], y: a[1] + radius, z: a[2] }, { angularDamping: 3, linearDamping: 0.6, ccd: true });
+    const ring = builder.body({ x: a[0], y: a[1] + radius, z: a[2] }, { angularDamping: 0.05, linearDamping: 0.05, ccd: true });
     const segs = ringSegments(radius, wire);
     for (const seg of segs) {
       builder.collider(ring, seg.shape, { mass: RING_DEFAULT.mass / segs.length, material: MATERIAL.plastic, at: seg.at, rot: seg.rot });
     }
     const joint = builder.physics.createJoint(R.JointData.spherical(vec(a), { x: 0, y: -radius, z: 0 }), core, ring);
     joint.setContactsEnabled(false);
-    // Joint friction of a real ball chain: no spring (it hangs freely), only damping.
-    for (const axis of [R.JointAxis.AngX, R.JointAxis.AngY, R.JointAxis.AngZ]) motor.call(joint, axis, 0, 0, 3);
+    // A ball chain hangs freely (no spring); bead friction damps its pendulum swing.
+    // Pendulum about the eyelet: I = 2·m·r², ω = √(g / 2r).
+    const I = 2 * RING_DEFAULT.mass * radius * radius;
+    const { damping } = jointSpring(I, Math.sqrt(GRAVITY / (2 * radius)), CHAIN_DAMPING_RATIO);
+    setSphericalSpring(R, joint, { stiffness: 0, damping });
     prize.addPart('ring', ring);
     prize.addJoint(joint);
   }

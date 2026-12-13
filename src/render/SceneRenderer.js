@@ -109,20 +109,24 @@ export class SceneRenderer {
     const group = new THREE.Group();
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.03, 0.038, 40),
-      new THREE.MeshBasicMaterial({ color: '#e8a33d', transparent: true, opacity: 0.9, depthTest: false }),
+      // Depth-tested so the guide never shows through the canopy, frame or prizes in front of it;
+      // polygonOffset keeps it on top of the surface it lies on.
+      new THREE.MeshBasicMaterial({
+        color: '#e8a33d', transparent: true, opacity: 0.9, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+      }),
     );
     ring.rotation.x = -Math.PI / 2;
     ring.renderOrder = 10;
     const dot = new THREE.Mesh(
       new THREE.CircleGeometry(0.006, 16),
-      new THREE.MeshBasicMaterial({ color: '#e8a33d', depthTest: false }),
+      new THREE.MeshBasicMaterial({ color: '#e8a33d', polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
     );
     dot.rotation.x = -Math.PI / 2;
     dot.renderOrder = 10;
     const lineGeo = new THREE.BufferGeometry();
     lineGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 1, 0], 3));
     const line = new THREE.Line(lineGeo, new THREE.LineDashedMaterial({
-      color: '#e8a33d', dashSize: 0.015, gapSize: 0.01, transparent: true, opacity: 0.8, depthTest: false,
+      color: '#e8a33d', dashSize: 0.015, gapSize: 0.01, transparent: true, opacity: 0.8,
     }));
     line.renderOrder = 10;
     group.add(ring, dot, line);
@@ -244,8 +248,10 @@ export class SceneRenderer {
     const size = r.getSize(new THREE.Vector2());
     r.setViewport(0, 0, size.x, size.y);
     r.setScissor(0, 0, size.x, size.y);
+    this.cabinetView.adaptTo(this.mainCamera);
     r.render(this.scene, this.mainCamera);
     if (this.pipEnabled) {
+      this.cabinetView.adaptTo(this.pipCamera);
       const { x, y, w, h } = this.pipRect;
       r.setViewport(x, y, w, h);
       r.setScissor(x, y, w, h);
