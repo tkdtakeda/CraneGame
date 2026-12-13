@@ -20,6 +20,7 @@ export const CRANE = Object.freeze({
   winchTopY: 0.74,      // winch (rope top) height at rest
   marginX: 0.06,        // gantry travel margin from the side walls
   marginZ: 0.06,
+  wallClearance: 0.008, // gap kept between the open claw and the glass (travel limit)
   slackTolerance: 0.006, // rope slack (m) that the winch interprets as "landed"
   settleTime: 0.25,     // pause after landing before the arms close
   closeTime: 1.1,       // time allotted for the arms to close

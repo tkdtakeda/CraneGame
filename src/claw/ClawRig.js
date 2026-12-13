@@ -126,10 +126,14 @@ export class ClawRig {
     }
   }
 
-  /** Drive arms toward an angle with a torque cap (arm power). */
+  /**
+   * Drive arms toward an angle with a torque cap (arm power).
+   * Opening uses the return spring's torque (weaker than the grip), so open
+   * arms that touch the glass or a guard yield and slide instead of jamming.
+   */
   setArms(angleKey, torque) {
     this.armTarget = this.type.angles[angleKey];
-    this.gripTorque = torque;
+    this.gripTorque = angleKey === 'open' ? Math.min(torque, this.type.openTorque ?? torque) : torque;
     this.applyMotors();
   }
 

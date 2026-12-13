@@ -2,7 +2,7 @@ import { CABINET, CRANE } from '../config/machine.js';
 import { clamp } from '../core/MathUtil.js';
 import { Events } from '../core/EventBus.js';
 import { ClawRig } from './ClawRig.js';
-import { clawBottomOffset } from './clawTypes.js';
+import { CLAW_TYPES, clawBottomOffset, openFootprint } from './clawTypes.js';
 
 /** Play sequence states, in order. */
 export const ClawState = Object.freeze({
@@ -36,8 +36,8 @@ export class ClawController {
     this.physics = physics;
     this.bus = bus;
     this.settings = settings;
-    this.home = { ...home };
-    this.pos = { x: home.x, z: home.z };
+    this.homeRequest = { ...home };
+    this.pos = { ...this.home };
     this.vel = { x: 0, z: 0 };
     this.winchY = CRANE.winchTopY;
     this.stick = { x: 0, z: 0 };
@@ -53,6 +53,7 @@ export class ClawController {
   /** (Re)create the physical claw, e.g. after a claw type change. Only when idle. */
   rebuildRig() {
     if (this.rig) this.rig.destroy();
+    this.pos = this.clampToBounds(this.pos); // another claw type may have a wider open span
     this.rig = new ClawRig(this.physics, this.settings.clawType, {
       ropeLength: this.settings.ropeLength,
       position: { x: this.pos.x, y: this.winchY, z: this.pos.z },
@@ -67,7 +68,7 @@ export class ClawController {
   }
 
   setHome(home) {
-    this.home = { ...home };
+    this.homeRequest = { ...home };
   }
 
   /** Teleport the gantry home (stage reload). */
@@ -89,14 +90,31 @@ export class ClawController {
     if (this.isPlayerControllable) this.dropRequested = true;
   }
 
+  /**
+   * Gantry travel limits. Like a real machine, travel stops where the open
+   * claw just clears the glass (derived from the claw's geometry), so the
+   * toes never press against the walls during a drop.
+   */
   bounds() {
+    const fp = openFootprint(CLAW_TYPES[this.settings.clawType] || this.rig.type);
+    const mx = Math.max(CRANE.marginX, fp.hx + CRANE.wallClearance);
+    const mz = Math.max(CRANE.marginZ, fp.hz + CRANE.wallClearance);
     return {
-      x0: -CABINET.width / 2 + CRANE.marginX,
-      x1: CABINET.width / 2 - CRANE.marginX,
-      z0: -CABINET.depth / 2 + CRANE.marginZ,
-      z1: CABINET.depth / 2 - CRANE.marginZ,
+      x0: -CABINET.width / 2 + mx,
+      x1: CABINET.width / 2 - mx,
+      z0: -CABINET.depth / 2 + mz,
+      z1: CABINET.depth / 2 - mz,
     };
   }
+
+  /** Clamp a point into the travel limits. */
+  clampToBounds(p) {
+    const b = this.bounds();
+    return { x: clamp(p.x, b.x0, b.x1), z: clamp(p.z, b.z0, b.z1) };
+  }
+
+  /** Home (above the chute) within the travel limits of the current claw. */
+  get home() { return this.clampToBounds(this.homeRequest); }
 
   /** Lowest winch height: lets the toes reach slightly below the floor level. */
   minWinchY() {
