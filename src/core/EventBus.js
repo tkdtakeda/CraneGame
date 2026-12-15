@@ -50,5 +50,6 @@ export const Events = Object.freeze({
   STATS_CHANGED: 'stats:changed',    // { stats }
   COLLECTION_CHANGED: 'collection:changed',
   CAMERA_CHANGED: 'camera:changed',  // { view }
+  STAFF_CALLED: 'staff:called',      // { moved }
   TOAST: 'ui:toast',                 // { message, type, icon }
 });

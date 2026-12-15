@@ -8,7 +8,8 @@
     "watch": "esbuild src/main.js --bundle --format=iife --sourcemap --target=es2020 --outfile=dist/game.js --watch",
     "test": "node tools/sim-test.mjs",
     "test:swing": "node tools/swing-test.mjs",
-    "test:walls": "node tools/wall-drop-test.mjs"
+    "test:walls": "node tools/wall-drop-test.mjs",
+    "test:reach": "node tools/reach-test.mjs"
   },
   "repository": {
     "type": "git",

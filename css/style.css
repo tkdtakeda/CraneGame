@@ -216,6 +216,20 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 2p
 }
 #app:has(#drawer.is-open) #controls { right: calc(var(--toolbar-w) + var(--drawer-w) + 36px); }
 #controls.is-locked .dpad { opacity: 0.35; pointer-events: none; }
+/* Call-staff button: small, secondary to the play controls */
+.staff-btn {
+  position: relative; align-self: flex-start; width: 46px; height: 52px; border: none; border-radius: 12px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: var(--main-soft); color: var(--main); font-size: 17px; transition: background 0.15s, opacity 0.25s;
+}
+.staff-btn:hover:not(:disabled) { background: #d6e3f1; }
+.staff-btn:disabled { opacity: 0.35; cursor: default; }
+.staff-label { font-size: 10px; font-weight: 700; letter-spacing: 0.04em; }
+.staff-btn .tool-badge { top: -6px; right: -6px; }
+.staff-btn.has-stuck { background: #fdf1de; color: var(--accent-dark); animation: staff-pulse 2.4s ease-in-out infinite; }
+.staff-btn.is-ringing svg { animation: staff-ring 0.7s var(--ease); }
+@keyframes staff-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(232, 163, 61, 0); } 50% { box-shadow: 0 0 0 6px rgba(232, 163, 61, 0.25); } }
+@keyframes staff-ring { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-18deg); } 50% { transform: rotate(14deg); } 75% { transform: rotate(-8deg); } }
 .dpad { display: grid; grid-template-areas: ". u ." "l c r" ". d ."; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); gap: 3px; transition: opacity 0.25s; }
 .dpad-btn {
   border: none; border-radius: 12px; background: var(--main-soft); color: var(--main);

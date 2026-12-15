@@ -6,6 +6,7 @@ import {
   faEye, faCamera, faWeightHanging, faHand, faStopwatch, faCoins, faGift, faCircleInfo,
   faCrosshairs, faHandBackFist, faCircleCheck, faSpinner, faCube, faBoxOpen, faFeather,
   faClock, faAnglesDown, faChartSimple, faBullseye, faArrowsUpDownLeftRight,
+  faBellConcierge, faGaugeHigh,
 } from '@fortawesome/free-solid-svg-icons';
 
 /**
@@ -23,6 +24,7 @@ export function setupIcons() {
     faEye, faCamera, faWeightHanging, faHand, faStopwatch, faCoins, faGift, faCircleInfo,
     faCrosshairs, faHandBackFist, faCircleCheck, faSpinner, faCube, faBoxOpen, faFeather,
     faClock, faAnglesDown, faChartSimple, faBullseye, faArrowsUpDownLeftRight,
+    faBellConcierge, faGaugeHigh,
   );
   dom.watch();
 }

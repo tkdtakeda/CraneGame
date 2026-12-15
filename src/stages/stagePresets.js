@@ -5,7 +5,9 @@
  * removed in one action without touching user-added prizes.
  *
  * Coordinates: metres. X: left(-)/right(+), Z: back(-)/front(+), Y: up.
- * Cabinet interior spans x ∈ [-0.4, 0.4], z ∈ [-0.3, 0.3].
+ * Cabinet interior spans x ∈ [-0.4, 0.4], z ∈ [-0.3, 0.3]. Pile areas stay within
+ * x ∈ [-0.3, 0.3], z ∈ [-0.23, 0.23]: the open claw stops short of the glass,
+ * so prizes further out could only be reached with a toe (see StaffService).
  */
 
 const GUARD_H = 0.075;
@@ -56,7 +58,7 @@ export const STAGE_PRESETS = Object.freeze({
     pile: {
       // Piled toward the back/right so prizes overlap and lean on each other.
       // 26 prizes drawn from the whole character pool: "並べ直す" changes the line-up.
-      area: { x0: -0.3, x1: 0.36, z0: -0.27, z1: 0.2 },
+      area: { x0: -0.3, x1: 0.3, z0: -0.23, z1: 0.2 },
       cell: 0.12,
       lyingRatio: 0.35,
       total: 26,
@@ -97,7 +99,7 @@ export const STAGE_PRESETS = Object.freeze({
       { ref: 'box:robotBox', x: 0.13, y: 0.16, z: 0.0, ry: 0.04 },
     ],
     pile: {
-      area: { x0: -0.38, x1: -0.08, z0: -0.27, z1: 0.0 },
+      area: { x0: -0.3, x1: -0.08, z0: -0.23, z1: 0.0 },
       cell: 0.12,
       items: [
         { ref: 'ball:capsule', count: 2 },
@@ -142,7 +144,7 @@ export const STAGE_PRESETS = Object.freeze({
       recoverPoint: { x: -0.15, z: -0.1 },
     },
     pile: {
-      area: { x0: -0.36, x1: 0.36, z0: -0.26, z1: 0.26 },
+      area: { x0: -0.3, x1: 0.3, z0: -0.23, z1: 0.23 },
       cell: 0.14,
       lyingRatio: 0.25,
       items: [

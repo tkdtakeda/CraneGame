@@ -5,14 +5,17 @@ import { PrizeManager } from './prizes/PrizeManager.js';
 import { StageManager } from './stages/StageManager.js';
 import { STAGE_PRESETS, DEFAULT_STAGE } from './stages/stagePresets.js';
 import { SceneRenderer, CAMERA_VIEWS } from './render/SceneRenderer.js';
+import { QualityGovernor } from './render/QualityGovernor.js';
 import { InputManager } from './input/InputManager.js';
 import { SoundFX } from './audio/SoundFX.js';
 import { Storage } from './storage/Storage.js';
 import { GameSession } from './game/GameSession.js';
+import { StaffService } from './game/StaffService.js';
 import { setupIcons } from './ui/icons.js';
 import { Toast } from './ui/Toast.js';
 import { Hud } from './ui/Hud.js';
 import { ControlPad } from './ui/ControlPad.js';
+import { StaffButton } from './ui/StaffButton.js';
 import { Drawer } from './ui/Drawer.js';
 import { StagePanel, SettingsPanel, CameraPanel, CollectionPanel, HelpPanel } from './ui/panels.js';
 
@@ -34,6 +37,7 @@ async function boot() {
 
   const physics = await PhysicsWorld.create();
   const renderer = new SceneRenderer($('#viewport'), physics);
+  const quality = new QualityGovernor({ renderer, session, bus });
   const prizes = new PrizeManager({ physics, bus });
   const claw = new ClawController({
     physics, bus, settings, home: STAGE_PRESETS[settings.stage].layout.home,
@@ -43,6 +47,11 @@ async function boot() {
   prizes.onAdded.add((p) => renderer.addPrize(p));
   prizes.onRemoved.add((p) => renderer.removePrize(p));
   const stages = new StageManager({ physics, bus, prizes, claw, renderer });
+  const staff = new StaffService({ physics, prizes, claw, bus });
+  bus.on(Events.STAGE_LOADED, ({ stage }) => {
+    staff.setLayout(stage.layout);
+    staff.tidy(); // like staff setting up the machine before opening
+  });
 
   const input = new InputManager();
   const sound = new SoundFX();
@@ -52,6 +61,7 @@ async function boot() {
   new Toast($('#toasts'), bus);
   new Hud($('#hud'), bus, session);
   new ControlPad($('#controls'), { bus, input });
+  new StaffButton($('#controls'), { bus, staff });
   const drawer = new Drawer($('#toolbar'), $('#drawer'));
 
   const pipFrame = $('#pip-frame');
@@ -176,6 +186,7 @@ async function boot() {
   input.hotkey('Digit3', () => setView('left'));
   input.hotkey('Digit4', () => setView('top'));
   input.hotkey('KeyM', () => session.updateSetting('sound', !session.settings.sound));
+  input.hotkey('KeyB', () => staff.call());
   for (const p of Object.values(panels)) {
     if (p.shortcut) input.hotkey(`Key${p.shortcut}`, () => drawer.toggle(p.id));
   }
@@ -186,8 +197,10 @@ async function boot() {
 
   let last = performance.now();
   const frame = (now) => {
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const realDt = (now - last) / 1000;
+    const dt = Math.min(0.1, realDt);
     last = now;
+    quality.update(realDt);
     const orbitDir = input.readOrbit();
     if (orbitDir) renderer.orbitBy(orbitDir * 1.6 * dt); // ~90° per second
     const stick = input.readStick();
@@ -206,7 +219,7 @@ async function boot() {
   requestAnimationFrame(frame);
 
   // Expose for debugging in the browser console.
-  window.craneGame = { physics, claw, prizes, stages, session, renderer, input };
+  window.craneGame = { staff, physics, claw, prizes, stages, session, renderer, input };
 }
 
 boot().catch((err) => {

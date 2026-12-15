@@ -40,6 +40,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   stage: 'pile',
   pricePerPlay: 100,
   cameraView: 'front',
+  graphicsQuality: 'auto', // 'auto' | 'high' | 'medium' | 'low'
 });
 
 /** Slider ranges used by the settings UI. */

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGroupMeshes } from './meshMerge.js';
 import { Materials, Draw } from './Materials.js';
 import { hangerGeometry } from '../prizes/types/goods.js';
 import { shapeMesh } from './shapeMesh.js';
@@ -113,6 +114,9 @@ export function registerPrizeView(viewKind, factory) {
 export function createPrizeView(prize) {
   const factory = FACTORIES[prize.type.viewKind];
   if (!factory) throw new Error(`No view for ${prize.type.viewKind}`);
-  return factory(prize.variant);
+  const parts = factory(prize.variant);
+  // Fewer draw calls: one mesh per material in each part (eyes, beads, prints ...).
+  for (const obj of parts.values()) if (obj.isGroup) mergeGroupMeshes(obj);
+  return parts;
 }
 

@@ -205,10 +205,23 @@ export class CameraPanel {
     aids.append(this.pipCtl.el, this.guideCtl.el);
     el.appendChild(aids);
 
+    const gfx = section('画質', 'gauge-high');
+    this.qualityCtl = segmented({
+      name: 'graphicsQuality', label: '画質（自動は重いときに下げます）', value: s.graphicsQuality,
+      options: [
+        { value: 'auto', label: '自動' }, { value: 'high', label: '高' },
+        { value: 'medium', label: '標準' }, { value: 'low', label: '軽量' },
+      ],
+      onChange: (v) => this.session.updateSetting('graphicsQuality', v),
+    });
+    gfx.append(this.qualityCtl.el);
+    el.appendChild(gfx);
+
     this.bus.on(Events.CAMERA_CHANGED, ({ view: v }) => this.viewCtl.set(v ?? ''));
     this.bus.on(Events.SETTINGS_CHANGED, ({ key, value }) => {
       if (key === 'sideView') this.pipCtl.set(value);
       if (key === 'dropGuide') this.guideCtl.set(value);
+      if (key === 'graphicsQuality') this.qualityCtl.set(value);
     });
   }
 }
@@ -282,6 +295,7 @@ export class HelpPanel {
           <dt><kbd>1</kbd>〜<kbd>4</kbd></dt><dd>視点の切り替え（正面 / 右側面 / 左側面 / 真上）</dd>
           <dt><kbd>T</kbd><kbd>P</kbd><kbd>C</kbd><kbd>K</kbd><kbd>H</kbd></dt><dd>各パネルを開く・<kbd>Esc</kbd> で閉じる</dd>
           <dt><kbd>M</kbd></dt><dd>サウンドのオン・オフ</dd>
+          <dt><kbd>B</kbd> / ${icon('bell-concierge')}</dt><dd>店員さんを呼ぶ（取れなくなった景品を置き直し）</dd>
           <dt>${icon('gamepad')}</dt><dd>ゲームパッド: スティック / 十字キーで移動、A ボタンで下ろす</dd>
         </dl>
       </div>
@@ -292,6 +306,7 @@ export class HelpPanel {
           <li>止めた直後はアームが<b>揺れます</b>。揺れが収まってから下ろすと狙い通りに落ちます。</li>
           <li>ぬいぐるみ頭の<b>ボールチェーン</b>に爪先を通すと、軽い力でも持ち上がります。</li>
           <li>重い景品は一度で取れなくても、<b>少しずつ落とし口へ寄せる</b>のが基本です。</li>
+          <li>景品が壁際や仕切りの上で動かせなくなったら、<b>店員さん</b>（${icon('bell-concierge')}）を呼ぶと取れる位置に置き直してくれます。数字は対象の景品の数です。</li>
           <li>橋渡しは箱の<b>片側を持ち上げて斜め</b>にし、棒の間に縦に落とします。</li>
           <li>景品はすべて見た目どおりの重さ（数十g〜700g）で、物理計算だけで結果が決まります（確率による補正はありません）。</li>
         </ul>

@@ -11,6 +11,16 @@ export { CAMERA_VIEWS } from './OrbitCamera.js';
 const QUERY_GROUPS = groups(0xffff, GROUP.STATIC | GROUP.PRIZE);
 
 /**
+ * Graphics quality levels (resolution and shadows are the main GPU costs).
+ * Physics is unaffected: the game plays the same at every level.
+ */
+export const QUALITY_LEVELS = Object.freeze({
+  high: { label: '高', pixelRatio: 2, shadowMap: 2048, shadows: true },
+  medium: { label: '標準', pixelRatio: 1, shadowMap: 1024, shadows: true },
+  low: { label: '軽量', pixelRatio: 0.75, shadowMap: 512, shadows: false },
+});
+
+/**
  * Owns the Three.js renderer, scene, cameras (main + picture-in-picture
  * side view) and the mapping from physics bodies to meshes.
  */
@@ -86,6 +96,7 @@ export class SceneRenderer {
     key.position.set(0.4, 1.6, 0.6);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
+    this.keyLight = key;
     const s = 0.6;
     Object.assign(key.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 0.2, far: 3 });
     key.shadow.bias = -0.0004;
@@ -224,6 +235,21 @@ export class SceneRenderer {
       this.pipLabel = pip.label;
       this.onPipLabel?.(pip.label);
     }
+  }
+
+  /** Apply a quality level ('high' | 'medium' | 'low'). */
+  setQuality(level) {
+    const q = QUALITY_LEVELS[level] || QUALITY_LEVELS.high;
+    this.quality = level;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatio));
+    const key = this.keyLight;
+    key.castShadow = q.shadows;
+    if (key.shadow.mapSize.x !== q.shadowMap) {
+      key.shadow.mapSize.set(q.shadowMap, q.shadowMap);
+      key.shadow.map?.dispose();
+      key.shadow.map = null;
+    }
+    this.resize();
   }
 
   resize() {
