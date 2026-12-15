@@ -78,14 +78,25 @@ const SCALED_KEYS = ['r', 'halfHeight', 'hx', 'hy', 'hz', 'round', 'radius', 'tu
  * Uniformly scale a spec (shapes, positions, hinges, ring attach point).
  * Ball-chain loops keep their real-world size.
  */
+/** Scale one shape's dimensions (not its placement). */
+export function scaleShape(sh, s) {
+  const o = { ...sh };
+  for (const k of SCALED_KEYS) if (o[k] != null) o[k] *= s;
+  if (o.points) o.points = o.points.map((pt) => pt.map((x) => x * s));
+  return o;
+}
+
+/**
+ * Stuffed fabric gives under a claw toe or a neighbour's weight. A rigid
+ * engine can't squash, so fabric colliders are slightly smaller than the
+ * cloth you see: toes sink in a little instead of catching the outer fuzz,
+ * and plush in a pile nests rather than locking together edge to edge.
+ */
+export const SOFT_SHRINK = 0.92;
+
 export function scaleSpec(spec, s) {
   const sv = (a) => a && a.map((x) => x * s);
-  const shape = (sh) => {
-    const o = { ...sh };
-    for (const k of SCALED_KEYS) if (o[k] != null) o[k] *= s;
-    if (o.points) o.points = o.points.map(sv);
-    return o;
-  };
+  const shape = (sh) => scaleShape(sh, s);
   const part = (p) => ({ ...p, shape: shape(p.shape), at: sv(p.at) });
   return {
     ...spec,
@@ -175,6 +186,7 @@ export function buildSoftToy(builder, prize) {
   const mat = MATERIAL[spec.material] || MATERIAL.fabric;
   const m = v.mass;
   const soft = spec.material === 'fabric';
+  const solid = (sh) => (soft ? scaleShape(sh, SOFT_SHRINK) : sh);
 
   const limbs = spec.limbs || [];
   const limbMassTotal = limbs.reduce((a, l) => a + m * (l.massRatio ?? 0.06), 0);
@@ -186,7 +198,7 @@ export function buildSoftToy(builder, prize) {
   });
   const totalVol = spec.core.reduce((a, c) => a + approxVolume(c.shape), 0);
   for (const c of spec.core) {
-    builder.collider(core, c.shape, { mass: (coreMass * approxVolume(c.shape)) / totalVol, material: mat, at: c.at, rot: c.rot });
+    builder.collider(core, solid(c.shape), { mass: (coreMass * approxVolume(c.shape)) / totalVol, material: mat, at: c.at, rot: c.rot });
   }
   prize.addPart('core', core, true);
 
@@ -198,7 +210,7 @@ export function buildSoftToy(builder, prize) {
     const limbMass = m * (l.massRatio ?? 0.06);
     const vol = l.parts.reduce((a, p) => a + approxVolume(p.shape), 0);
     for (const p of l.parts) {
-      builder.collider(body, p.shape, { mass: (limbMass * approxVolume(p.shape)) / vol, material: mat, at: p.at, rot: p.rot });
+      builder.collider(body, solid(p.shape), { mass: (limbMass * approxVolume(p.shape)) / vol, material: mat, at: p.at, rot: p.rot });
     }
     const joint = builder.physics.createJoint(R.JointData.spherical(hinge, { x: 0, y: 0, z: 0 }), core, body);
     joint.setContactsEnabled(false);

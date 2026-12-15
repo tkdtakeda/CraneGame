@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
+import { softBoxRadii, flattenUnderside } from '../core/softShape.js';
 
 /**
  * Converts a shape description (same vocabulary as the physics colliders,
@@ -19,9 +20,12 @@ export function shapeGeometry(shape) {
         (shape.hx + shape.round) * 2, (shape.hy + shape.round) * 2, (shape.hz + shape.round) * 2, 3, shape.round,
       );
     case 'softBox': {
-      // Stuffed look: ellipsoid matching the rounded box extents.
+      // Stuffed body: the same flattened ellipsoid as its collider (core/softShape.js).
+      const [rx, ry, rz] = softBoxRadii(shape);
       const g = new THREE.SphereGeometry(1, 22, 16);
-      g.scale(shape.hx + shape.round, shape.hy + shape.round, shape.hz + shape.round);
+      g.scale(rx, ry, rz);
+      flattenUnderside(g.attributes.position.array, ry);
+      g.computeVertexNormals();
       return g;
     }
     case 'ellipsoid': {

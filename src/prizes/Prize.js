@@ -1,5 +1,6 @@
 import { GROUP, groups } from '../config/machine.js';
 import { poseApply, quatFromEuler } from '../core/MathUtil.js';
+import { softBoxPoints } from '../core/softShape.js';
 
 export const PRIZE_GROUPS = groups(GROUP.PRIZE, GROUP.STATIC | GROUP.PRIZE | GROUP.CLAW);
 
@@ -97,6 +98,10 @@ export class PrizeBuilder {
       case 'cylinder': desc = R.ColliderDesc.cylinder(shape.halfHeight, shape.r); break;
       case 'cone': desc = R.ColliderDesc.cone(shape.halfHeight, shape.r); break;
       case 'softBox':
+        // Same flattened ellipsoid as the mesh (core/softShape.js): no invisible corners.
+        desc = R.ColliderDesc.convexHull(new Float32Array(softBoxPoints(shape).flat()))
+          || R.ColliderDesc.roundCuboid(shape.hx, shape.hy, shape.hz, shape.round);
+        break;
       case 'roundCuboid': desc = R.ColliderDesc.roundCuboid(shape.hx, shape.hy, shape.hz, shape.round); break;
       case 'hull':
         desc = R.ColliderDesc.convexHull(new Float32Array(shape.points.flat()))
