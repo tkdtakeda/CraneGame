@@ -11,7 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 export function mergeGroupMeshes(group) {
   const buckets = new Map();
   for (const child of [...group.children]) {
-    if (!child.isMesh || child.children.length) continue;
+    if (!child.isMesh || child.children.length || child.userData.noMerge) continue;
     const key = `${child.material.uuid}|${child.castShadow ? 1 : 0}|${child.receiveShadow ? 1 : 0}`;
     if (!buckets.has(key)) buckets.set(key, []);
     buckets.get(key).push(child);

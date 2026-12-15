@@ -25,6 +25,31 @@ export class PhysicsWorld {
     /** @type {Set<(dt:number)=>void>} called after each fixed step */
     this.postStepHooks = new Set();
     this.time = 0;
+    /**
+     * Bodies of one object that must not touch each other (a squishy skin
+     * against its own stuffing and limbs). Only colliders flagged with
+     * FILTER_CONTACT_PAIRS ask; everything else collides as usual.
+     * @type {Map<number, number>} body handle → owner id
+     */
+    this.selfGroup = new Map();
+    // Rapier only runs the hooks when the step also gets an event queue.
+    this.eventQueue = new RAPIER.EventQueue(false);
+    this.hooks = {
+      filterContactPair: (c1, c2, b1, b2) => {
+        const o = this.selfGroup.get(b1);
+        return o !== undefined && o === this.selfGroup.get(b2) ? null : RAPIER.SolverFlags.COMPUTE_IMPULSE;
+      },
+      filterIntersectionPair: () => true,
+    };
+  }
+
+  /** Mark bodies as one object that never collides with itself. */
+  setSelfGroup(bodies, ownerId) {
+    for (const b of bodies) this.selfGroup.set(b.handle, ownerId);
+  }
+
+  clearSelfGroup(bodies) {
+    for (const b of bodies) this.selfGroup.delete(b.handle);
   }
 
   addPreStep(fn) { this.preStepHooks.add(fn); return () => this.preStepHooks.delete(fn); }
@@ -46,7 +71,8 @@ export class PhysicsWorld {
   stepOnce() {
     const dt = PHYSICS.dt;
     for (const fn of this.preStepHooks) fn(dt);
-    this.world.step();
+    this.world.step(this.eventQueue, this.hooks);
+    this.eventQueue.clear();
     this.time += dt;
     for (const fn of this.postStepHooks) fn(dt);
   }
@@ -60,6 +86,13 @@ export class PhysicsWorld {
   createBody(desc) { return this.world.createRigidBody(desc); }
   createCollider(desc, body) { return this.world.createCollider(desc, body); }
   createJoint(data, b1, b2) { return this.world.createImpulseJoint(data, b1, b2, true); }
+
+  createSoftBody(desc) { return this.world.createSoftBody(desc); }
+  addSoftBodyCluster(sb, particles) { return this.world.addSoftBodyCluster(sb, particles); }
+
+  removeSoftBody(sb) {
+    if (sb && sb.isValid()) this.world.removeSoftBody(sb);
+  }
 
   removeBody(body) {
     if (body && this.world.getRigidBody(body.handle)) this.world.removeRigidBody(body);

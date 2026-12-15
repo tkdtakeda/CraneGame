@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { CABINET, GROUP, groups } from '../config/machine.js';
 import { CabinetView } from './CabinetView.js';
 import { ClawView } from './ClawView.js';
+import { SquishDeformer } from './SquishDeformer.js';
 import { createPrizeView } from './PrizeViews.js';
 import { OrbitCamera } from './OrbitCamera.js';
 
@@ -181,25 +182,42 @@ export class SceneRenderer {
       this.scene.add(obj);
       bindings.push({ body, obj });
     }
-    this.prizeViews.set(prize.id, { prize, bindings });
+    const deformers = [];
+    const extra = [];
+    for (const skin of prize.squish || []) {
+      let mesh = null;
+      for (const obj of views.values()) obj.traverse((o) => { if (o.userData.squishId === skin.id) mesh = o; });
+      if (!mesh) continue;
+      deformers.push(new SquishDeformer(mesh, skin));
+      // The deformer writes world positions: take the mesh out of its part.
+      mesh.removeFromParent();
+      mesh.position.set(0, 0, 0);
+      mesh.rotation.set(0, 0, 0);
+      mesh.scale.set(1, 1, 1);
+      this.scene.add(mesh);
+      extra.push(mesh);
+    }
+    this.prizeViews.set(prize.id, { prize, bindings, deformers, extra });
   }
 
   removePrize(prize) {
     const entry = this.prizeViews.get(prize.id);
     if (!entry) return;
     for (const { obj } of entry.bindings) this.scene.remove(obj);
+    for (const obj of entry.extra) this.scene.remove(obj);
     this.prizeViews.delete(prize.id);
   }
 
   /** Copy physics poses to meshes. */
   sync() {
-    for (const { bindings } of this.prizeViews.values()) {
+    for (const { bindings, deformers } of this.prizeViews.values()) {
       for (const { body, obj } of bindings) {
         const p = body.translation();
         const q = body.rotation();
         obj.position.set(p.x, p.y, p.z);
         obj.quaternion.set(q.x, q.y, q.z, q.w);
       }
+      for (const d of deformers) d.update();
     }
     this.clawView.sync();
   }

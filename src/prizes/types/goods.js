@@ -68,16 +68,23 @@ export function buildBox(builder, prize) {
   prize.addPart('core', body, true);
 }
 
+/**
+ * Rapier has no rolling resistance, so a ball or a can on its side would roll
+ * across the felt floor mat almost forever. Angular damping stands in for it
+ * (a plastic ball on felt stops within about a second).
+ */
+const ROLLING_RESISTANCE = { ball: 3, tin: 1.5 };
+
 export function buildTin(builder, prize) {
   const v = prize.variant;
-  const body = builder.body({ x: 0, y: 0, z: 0 }, { angularDamping: 0.15, ccd: true });
+  const body = builder.body({ x: 0, y: 0, z: 0 }, { angularDamping: ROLLING_RESISTANCE.tin, ccd: true });
   builder.collider(body, { kind: 'cylinder', halfHeight: v.height / 2, r: v.r }, { mass: v.mass, material: MATERIAL.tin });
   prize.addPart('core', body, true);
 }
 
 export function buildBall(builder, prize) {
   const v = prize.variant;
-  const body = builder.body({ x: 0, y: 0, z: 0 }, { angularDamping: 0.25, ccd: true });
+  const body = builder.body({ x: 0, y: 0, z: 0 }, { angularDamping: ROLLING_RESISTANCE.ball, ccd: true });
   builder.collider(body, { kind: 'ball', r: v.r }, { mass: v.mass, material: MATERIAL.plastic });
   prize.addPart('core', body, true);
 }

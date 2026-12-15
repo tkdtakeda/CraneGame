@@ -20,6 +20,10 @@ export class Prize {
     /** @type {{key:string, body:any}[]} */
     this.parts = [];
     this.joints = [];
+    /** @type {import('./squish.js').SquishSkin[]} squishy surfaces (view bends its mesh by them) */
+    this.squish = [];
+    /** extra skeleton mass left behind by squishy parts, per body */
+    this.boneMass = new Map();
     this.core = null;
     this.won = false;
     this.wonAt = 0;
@@ -51,13 +55,27 @@ export class Prize {
       body.setLinvel({ x: 0, y: 0, z: 0 }, true);
       body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     }
+    for (const skin of this.squish) skin.rebuild();
+  }
+
+
+
+  /** Called once the type builder is done. */
+  finishBuild(physics) {
+    if (!this.squish.length) return;
+    // A squishy surface must not collide with its own skeleton, limbs or other soft parts.
+    physics.setSelfGroup(this.parts.map((p) => p.body), this.id);
+    for (const skin of this.squish) skin.setSelfGroup(this.id);
   }
 
   destroy(physics) {
+    for (const skin of this.squish) skin.destroy();
+    physics.clearSelfGroup(this.parts.map((p) => p.body));
     for (const j of this.joints) physics.removeJoint(j);
     for (const { body } of this.parts) physics.removeBody(body);
     this.parts = [];
     this.joints = [];
+    this.squish = [];
   }
 }
 

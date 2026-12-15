@@ -1,4 +1,5 @@
 import { MATERIAL } from '../../config/machine.js';
+import { buildSquish } from '../squish.js';
 
 /**
  * Generic, data-driven builder for character prizes (plush, dolls, robots,
@@ -6,8 +7,10 @@ import { MATERIAL } from '../../config/machine.js';
  *
  * {
  *   material: 'fabric' | 'wood' | 'tin' | 'vinyl' | 'plastic',   // physics material
- *   core:    [{ shape, at, rot, color, look? }],   // one rigid compound body
- *   limbs:   [{ key, hinge, parts:[{shape,at,rot,color}], massRatio?, stiffness?, dampingRatio? }],
+ *   core:    [{ shape, at, rot, color, look?, squish? }],   // one rigid compound body
+ *   limbs:   [{ key, hinge, parts:[{shape,at,rot,color,squish?}], massRatio?, stiffness?, dampingRatio? }],
+ *            // squish: true | {...}: the part is a real soft body (see ../squish.js);
+ *            //   kinds softBox, ball, capsule
  *            // stiffness = natural frequency² (rad²/s²) of the limb on its seam,
  *            // dampingRatio ζ of the stuffing/seam friction (default 0.7)
  *   details: [{ shape, at, rot, color, look?, part? }],  // visual only (eyes, prints ...)
@@ -179,6 +182,9 @@ function setSphericalSpring(R, joint, { stiffness, damping }) {
 
 const vec = (a) => ({ x: a[0], y: a[1], z: a[2] });
 
+/** Shared key between a squishy part's physics skin and its view mesh. */
+export const squishId = (partKey, index) => `${partKey}#${index}`;
+
 export function buildSoftToy(builder, prize) {
   const v = prize.variant;
   const spec = v.spec;
@@ -197,9 +203,14 @@ export function buildSoftToy(builder, prize) {
     angularDamping: soft ? 0.6 : 0.3, linearDamping: soft ? 0.1 : 0.05, ccd: !soft,
   });
   const totalVol = spec.core.reduce((a, c) => a + approxVolume(c.shape), 0);
-  for (const c of spec.core) {
-    builder.collider(core, solid(c.shape), { mass: (coreMass * approxVolume(c.shape)) / totalVol, material: mat, at: c.at, rot: c.rot });
-  }
+  spec.core.forEach((c, i) => {
+    const mass = (coreMass * approxVolume(c.shape)) / totalVol;
+    if (c.squish) {
+      buildSquish(builder, prize, { id: squishId('core', i), owner: core, shape: c.shape, at: c.at, rot: c.rot, mass, material: mat, opts: c.squish });
+    } else {
+      builder.collider(core, solid(c.shape), { mass, material: mat, at: c.at, rot: c.rot });
+    }
+  });
   prize.addPart('core', core, true);
 
   // Limbs on spring-loaded ball joints (stuffing / soft vinyl springs back).
@@ -209,9 +220,14 @@ export function buildSoftToy(builder, prize) {
     const body = builder.body(hinge, { angularDamping: 0.05, linearDamping: 0.05 });
     const limbMass = m * (l.massRatio ?? 0.06);
     const vol = l.parts.reduce((a, p) => a + approxVolume(p.shape), 0);
-    for (const p of l.parts) {
-      builder.collider(body, solid(p.shape), { mass: (limbMass * approxVolume(p.shape)) / vol, material: mat, at: p.at, rot: p.rot });
-    }
+    l.parts.forEach((p, i) => {
+      const mass = (limbMass * approxVolume(p.shape)) / vol;
+      if (p.squish) {
+        buildSquish(builder, prize, { id: squishId(l.key, i), owner: body, shape: p.shape, at: p.at, rot: p.rot, mass, material: mat, opts: p.squish });
+      } else {
+        builder.collider(body, solid(p.shape), { mass, material: mat, at: p.at, rot: p.rot });
+      }
+    });
     const joint = builder.physics.createJoint(R.JointData.spherical(hinge, { x: 0, y: 0, z: 0 }), core, body);
     joint.setContactsEnabled(false);
     const I = inertiaAboutHinge(l.parts, limbMass);

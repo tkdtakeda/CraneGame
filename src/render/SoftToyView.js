@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Materials } from './Materials.js';
 import { shapeMesh } from './shapeMesh.js';
-import { RING_DEFAULT } from '../prizes/types/softToy.js';
+import { RING_DEFAULT, squishId } from '../prizes/types/softToy.js';
 
 /**
  * Generic view for soft-toy specs (plush, dolls, robots, food, animals ...).
@@ -34,17 +34,22 @@ export function buildSoftToyView(variant) {
     return parts.get(key);
   };
 
-  const add = (key, p, isDetail) => {
+  const add = (key, p, isDetail, index) => {
     if (p.look === 'hidden') return; // collider only (e.g. donut balls, drawn as a torus)
     const look = p.look || baseLook;
     const mesh = shapeMesh(p.shape, materialFor(look, p.color), {
       at: p.at, rot: p.rot, scale: p.scale, shadow: !isDetail || p.shape.kind !== 'ellipsoid',
     });
+    if (p.squish) {
+      // Bent every frame by its physics skin: keep it out of mesh merging.
+      mesh.userData.squishId = squishId(key, index);
+      mesh.userData.noMerge = true;
+    }
     group(key).add(mesh);
   };
 
-  for (const c of spec.core) add('core', c, false);
-  for (const l of spec.limbs || []) for (const p of l.parts) add(l.key, p, false);
+  spec.core.forEach((c, i) => add('core', c, false, i));
+  for (const l of spec.limbs || []) l.parts.forEach((p, i) => add(l.key, p, false, i));
   for (const d of spec.details || []) add(d.part || 'core', d, true);
 
   if (spec.ring) parts.set('ring', buildRing(spec.ring.radius ?? RING_DEFAULT.radius, spec.ring.wire ?? RING_DEFAULT.wire));

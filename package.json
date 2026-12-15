@@ -9,7 +9,8 @@
     "test": "node tools/sim-test.mjs",
     "test:swing": "node tools/swing-test.mjs",
     "test:walls": "node tools/wall-drop-test.mjs",
-    "test:reach": "node tools/reach-test.mjs"
+    "test:reach": "node tools/reach-test.mjs",
+    "test:squish": "node tools/squish-test.mjs"
   },
   "repository": {
     "type": "git",

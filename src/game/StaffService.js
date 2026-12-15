@@ -8,6 +8,9 @@ import { inRect } from '../core/MathUtil.js';
  * prize up to about half that far out can still be pulled in by a toe.
  */
 const OUT_OF_REACH = 0.07;
+const MAX_FOLLOW_UPS = 3;
+/** Below this speed (m/s) a prize counts as settled for the staff's second look. */
+const STILL_SPEED = 0.01;
 /** Inset (m) from the travel limits where the staff puts a prize back. */
 const PLACE_INSET = 0.03;
 /** Clearance (m) kept from a chute when placing. */
@@ -35,7 +38,7 @@ export class StaffService {
     this.claw = claw;
     this.bus = bus;
     this.layout = null;
-    this.followUp = null; // { at, prizes, attempt } — the staff checks the placed prizes again
+    this.followUp = null; // { at, attempt } — the staff looks over the floor again
     physics.addPostStep(() => this.checkFollowUp());
   }
 
@@ -69,7 +72,8 @@ export class StaffService {
    */
   tidy() {
     const stuck = this.findStuck();
-    if (stuck.length) this.place(stuck, 0);
+    // A fresh pile is still settling: look again once it is still, even if all is fine now.
+    if (stuck.length) this.place(stuck, 0); else this.scheduleLook(0);
     return stuck.length;
   }
 
@@ -97,8 +101,8 @@ export class StaffService {
 
   /**
    * Put prizes back within reach. Like real staff, they look again once
-   * things have settled and fix any that rolled back out (up to 2 times,
-   * moving further toward the middle each time).
+   * things have settled and fix any that rolled (or were knocked) out of
+   * reach (up to 3 times, moving further toward the middle each time).
    */
   place(list, attempt) {
     // Note where each was, then lift them all out so drop-off spots are measured on the remaining pile.
@@ -109,16 +113,34 @@ export class StaffService {
       const radius = prize.type.radius ? prize.type.radius(prize.variant) : 0.06;
       prize.teleport(spot.x, spot.top + Math.min(radius, 0.08) + 0.03, spot.z);
     }
-    this.followUp = attempt < 2 ? { at: this.physics.time + 1.5, prizes: list, attempt: attempt + 1 } : null;
+    this.scheduleLook(attempt);
+  }
+
+  /** Come back to check the floor once things have settled. */
+  scheduleLook(attempt) {
+    const t = this.physics.time;
+    this.followUp = attempt < MAX_FOLLOW_UPS ? { at: t + 1.5, until: t + 6, attempt: attempt + 1 } : null;
   }
 
   checkFollowUp() {
     const f = this.followUp;
     if (!f || this.physics.time < f.at) return;
+    if (!this.claw.isIdle) { this.followUp = null; return; } // a play started: leave the pile as it is
+    // Wait until the floor is still (something may still be rolling), but not forever.
+    if (this.physics.time < f.until && this.anyMoving()) { f.at = this.physics.time + 0.5; return; }
     this.followUp = null;
-    if (!this.claw.isIdle) return; // a play started: leave the pile as it is
-    const again = f.prizes.filter((p) => this.prizes.prizes.includes(p) && this.stuckReason(p));
+    // Look at the whole floor: placing one prize can knock another out of reach.
+    const again = this.findStuck();
     if (again.length) this.place(again, f.attempt);
+  }
+
+  /** Is any prize still moving noticeably (rolling, sliding, settling)? */
+  anyMoving() {
+    return this.prizes.prizes.some((p) => {
+      if (p.won) return false;
+      const v = p.core.linvel();
+      return Math.hypot(v.x, v.y, v.z) > STILL_SPEED;
+    });
   }
 
   /**

@@ -35,6 +35,7 @@ export class PrizeManager {
     const { kind, variant } = PrizeRegistry.resolve(ref);
     const prize = new Prize({ type: kind, variant, source });
     kind.build(new PrizeBuilder(this.physics, pose), prize);
+    prize.finishBuild(this.physics);
     this.prizes.push(prize);
     for (const fn of this.onAdded) fn(prize);
     return prize;
@@ -152,6 +153,8 @@ export class PrizeManager {
         if (now - prize.wonAt > REMOVE_DELAY) this.remove(prize);
         continue;
       }
+      // A soft part that ever blew up starts again from its rest shape.
+      for (const skin of prize.squish) if (!Number.isFinite(skin.positions()[0])) skin.rebuild();
       const p = prize.position();
       const escaped = Math.abs(p.x) > hw || Math.abs(p.z) > hd || !Number.isFinite(p.y);
       if (p.y < WIN_DEPTH || escaped) {

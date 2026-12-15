@@ -464,14 +464,15 @@ function pillowStripes(x0, part) {
   }));
 }
 
+
 export const BIG_VARIANTS = Object.freeze({
   pillowCat: {
     label: 'ながーいねこ抱き枕', mass: 0.26,
     spec: {
       material: 'fabric', radius: 0.2, flat: true,
       core: [
-        { shape: { kind: 'capsule', halfHeight: 0.05, r: 0.042 }, at: [-0.09, 0, 0], rot: [0, 0, PI / 2], color: '#f0c27b' },
-        { shape: { kind: 'ball', r: 0.047 }, at: [-0.15, 0.006, 0], color: '#f0c27b' },
+        { shape: { kind: 'capsule', halfHeight: 0.05, r: 0.042 }, at: [-0.09, 0, 0], rot: [0, 0, PI / 2], color: '#f0c27b', squish: true },
+        { shape: { kind: 'ball', r: 0.047 }, at: [-0.15, 0.006, 0], color: '#f0c27b', squish: true },
         { shape: { kind: 'cuboid', hx: 0.011, hy: 0.011, hz: 0.004 }, at: [-0.155, 0.05, -0.02], rot: [0, 0, PI / 4], color: '#f0c27b' },
         { shape: { kind: 'cuboid', hx: 0.011, hy: 0.011, hz: 0.004 }, at: [-0.155, 0.05, 0.02], rot: [0, 0, PI / 4], color: '#f0c27b' },
       ],
@@ -486,7 +487,7 @@ export const BIG_VARIANTS = Object.freeze({
       limbs: [
         {
           key: 'tailHalf', hinge: [-0.002, 0, 0], massRatio: 0.45, stiffness: 25,
-          parts: [{ shape: { kind: 'capsule', halfHeight: 0.05, r: 0.042 }, at: [0.092, 0, 0], rot: [0, 0, PI / 2], color: '#f0c27b' }],
+          parts: [{ shape: { kind: 'capsule', halfHeight: 0.05, r: 0.042 }, at: [0.092, 0, 0], rot: [0, 0, PI / 2], color: '#f0c27b', squish: true }],
         },
       ],
       ring: { attach: [-0.15, 0.053, 0] },

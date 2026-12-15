@@ -7,7 +7,7 @@ import { capsuleLimb, eyes } from './softToy.js';
  */
 
 const BASE = {
-  bear: { label: 'くまのぬいぐるみ', scale: 1.0, mass: 0.09, color: '#b07a4f', accent: '#e9cfb4', ears: 'round' },
+  bear: { label: 'くまのぬいぐるみ', scale: 1.0, mass: 0.09, color: '#b07a4f', accent: '#e9cfb4', ears: 'round', squish: true },
   bunny: { label: 'うさぎのぬいぐるみ', scale: 0.95, mass: 0.08, color: '#f1ece4', accent: '#f4b6c2', ears: 'long' },
   cat: { label: 'ねこのぬいぐるみ', scale: 0.95, mass: 0.085, color: '#9aa3ad', accent: '#f2f2f2', ears: 'pointy' },
   chick: { label: 'ひよこのぬいぐるみ', scale: 0.85, mass: 0.06, color: '#f6d55c', accent: '#f39c34', ears: 'none' },
@@ -31,8 +31,8 @@ function plushSpec(v) {
   const ear = v.earColor || v.color;
   const core = [
     // Rounded-box torso: sits on a flat-ish bottom instead of rolling like a ball.
-    { shape: { kind: 'softBox', hx: 0.027 * s, hy: 0.026 * s, hz: 0.023 * s, round: 0.016 * s }, at: [0, 0, 0], color: v.color },
-    { shape: { kind: 'ball', r: 0.04 * s }, at: S([0, 0.066, 0]), color: v.color },
+    { shape: { kind: 'softBox', hx: 0.027 * s, hy: 0.026 * s, hz: 0.023 * s, round: 0.016 * s }, at: [0, 0, 0], color: v.color, squish: v.squish },
+    { shape: { kind: 'ball', r: 0.04 * s }, at: S([0, 0.066, 0]), color: v.color, squish: v.squish },
     { shape: { kind: 'ball', r: 0.016 * s }, at: S([0, 0.058, 0.033]), color: v.accent },
     { shape: { kind: 'ball', r: 0.026 * s }, at: S([0, -0.004, 0.022]), color: v.accent },
   ];
