@@ -27,7 +27,9 @@ export const SQUISH_DEFAULTS = {
   skinShare: 0.85,      // share of the part's mass in the soft body (the rest stays on the skeleton)
   particleRadius: 0.004, // collision thickness of the cloth (m)
   linearDamping: 0,     // air/fibre drag on the particles (1/s)
-  pgsIterations: 3,     // extra contact iterations for the body and what it touches (Rapier default 3)
+  pgsIterations: 3,     // extra contact iterations for the body and what it touches (Rapier default; 0 lets piles chatter)
+  segments: 8,          // coarse surface resolution: particles around ...
+  rings: 5,             // ... and from pole to pole (cost grows with their product)     // extra contact iterations for the body and what it touches (Rapier default 3)
 };
 
 function rotate(q, v) {
@@ -64,7 +66,7 @@ export class SquishSkin {
     this.mass = mass;
     this.material = material;
     this.o = { ...SQUISH_DEFAULTS, ...(opts === true ? {} : opts) };
-    const mesh = simMesh(shape, this.o.particleRadius);
+    const mesh = simMesh(shape, this.o.particleRadius, { segments: this.o.segments, rings: this.o.rings });
     this.rest = mesh.vertices;   // particle rest positions in the shape's own frame
     this.indices = mesh.indices; // surface triangles (particle indices)
     this.groupId = null;         // self-collision group (the prize)

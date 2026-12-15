@@ -19,6 +19,7 @@ export class PhysicsWorld {
     this.world = new RAPIER.World({ x: 0, y: PHYSICS.gravity, z: 0 });
     this.world.timestep = PHYSICS.dt;
     this.world.integrationParameters.numSolverIterations = PHYSICS.solverIterations;
+    this.world.integrationParameters.numInternalPgsIterations = PHYSICS.internalPgsIterations;
     this.accumulator = 0;
     /** @type {Set<(dt:number)=>void>} called before each fixed step */
     this.preStepHooks = new Set();
