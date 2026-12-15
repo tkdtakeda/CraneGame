@@ -1,6 +1,7 @@
 import { PhysicsWorld } from '../src/physics/PhysicsWorld.js';
 import { CabinetPhysics } from '../src/machine/CabinetPhysics.js';
 import { ClawController } from '../src/claw/ClawController.js';
+import { SquishDirector } from '../src/game/SquishDirector.js';
 import { PrizeManager } from '../src/prizes/PrizeManager.js';
 import { EventBus, Events } from '../src/core/EventBus.js';
 import { STAGE_PRESETS } from '../src/stages/stagePresets.js';
@@ -16,6 +17,7 @@ const settings = { ...DEFAULT_SETTINGS, ...DIFFICULTY_PRESETS[diff], clawType: t
 const prizes = new PrizeManager({ physics, bus }); prizes.setLayout(stage.layout);
 const prize = prizes.spawn(ref, { position: { x: 0, y: 0.08, z: 0 }, rotation: quatFromEuler(0, 0, 0) });
 const claw = new ClawController({ physics, bus, settings, home: { x: +dx, z: +dz } });
+new SquishDirector({ physics, prizes, claw });
 claw.resetToHome();
 await prizes.settle(1.5);
 const fmt = (p) => `(${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)})`;

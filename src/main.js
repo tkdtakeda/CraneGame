@@ -11,6 +11,7 @@ import { SoundFX } from './audio/SoundFX.js';
 import { Storage } from './storage/Storage.js';
 import { GameSession } from './game/GameSession.js';
 import { StaffService } from './game/StaffService.js';
+import { SquishDirector } from './game/SquishDirector.js';
 import { setupIcons } from './ui/icons.js';
 import { Toast } from './ui/Toast.js';
 import { Hud } from './ui/Hud.js';
@@ -47,6 +48,7 @@ async function boot() {
   prizes.onAdded.add((p) => renderer.addPrize(p));
   prizes.onRemoved.add((p) => renderer.removePrize(p));
   const stages = new StageManager({ physics, bus, prizes, claw, renderer });
+  const squish = new SquishDirector({ physics, prizes, claw }); // stuffing turns soft only under the claw
   const staff = new StaffService({ physics, prizes, claw, bus });
   bus.on(Events.STAGE_LOADED, ({ stage }) => {
     staff.setLayout(stage.layout);
@@ -219,7 +221,7 @@ async function boot() {
   requestAnimationFrame(frame);
 
   // Expose for debugging in the browser console.
-  window.craneGame = { staff, physics, claw, prizes, stages, session, renderer, input };
+  window.craneGame = { staff, squish, physics, claw, prizes, stages, session, renderer, input };
 }
 
 boot().catch((err) => {

@@ -6,6 +6,7 @@
 import { PhysicsWorld } from '../src/physics/PhysicsWorld.js';
 import { CabinetPhysics } from '../src/machine/CabinetPhysics.js';
 import { ClawController, ClawState } from '../src/claw/ClawController.js';
+import { SquishDirector } from '../src/game/SquishDirector.js';
 import { PrizeManager } from '../src/prizes/PrizeManager.js';
 import { EventBus, Events } from '../src/core/EventBus.js';
 import { STAGE_PRESETS } from '../src/stages/stagePresets.js';
@@ -23,6 +24,7 @@ async function makeEnv(stageId, difficulty, clawType = 'tri') {
   const prizes = new PrizeManager({ physics, bus });
   prizes.setLayout(stage.layout);
   const claw = new ClawController({ physics, bus, settings, home: stage.layout.home });
+  new SquishDirector({ physics, prizes, claw });
   return { physics, bus, stage, cabinet, settings, prizes, claw };
 }
 

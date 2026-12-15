@@ -8,6 +8,7 @@
 import { PhysicsWorld } from '../src/physics/PhysicsWorld.js';
 import { CabinetPhysics } from '../src/machine/CabinetPhysics.js';
 import { ClawController } from '../src/claw/ClawController.js';
+import { SquishDirector } from '../src/game/SquishDirector.js';
 import { PrizeManager } from '../src/prizes/PrizeManager.js';
 import { EventBus, Events } from '../src/core/EventBus.js';
 import { STAGE_PRESETS } from '../src/stages/stagePresets.js';
@@ -26,6 +27,7 @@ for (const stageId of Object.keys(STAGE_PRESETS)) {
     prizes.populate(stage, { seed: 11 });
     await prizes.settle(3);
     const claw = new ClawController({ physics, bus, settings: { ...DEFAULT_SETTINGS, ...DIFFICULTY_PRESETS.easy, clawType, timeLimit: 0 }, home: stage.layout.home });
+    new SquishDirector({ physics, prizes, claw });
     const staff = new StaffService({ physics, prizes, claw, bus });
     staff.setLayout(stage.layout);
     let wins = 0;

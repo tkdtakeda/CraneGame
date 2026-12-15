@@ -206,7 +206,7 @@ export function buildSoftToy(builder, prize) {
   spec.core.forEach((c, i) => {
     const mass = (coreMass * approxVolume(c.shape)) / totalVol;
     if (c.squish) {
-      buildSquish(builder, prize, { id: squishId('core', i), owner: core, shape: c.shape, at: c.at, rot: c.rot, mass, material: mat, opts: c.squish });
+      buildSquish(builder, prize, { id: squishId('core', i), owner: core, shape: c.shape, rigidShape: solid(c.shape), at: c.at, rot: c.rot, mass, material: mat, opts: c.squish });
     } else {
       builder.collider(core, solid(c.shape), { mass, material: mat, at: c.at, rot: c.rot });
     }
@@ -223,7 +223,7 @@ export function buildSoftToy(builder, prize) {
     l.parts.forEach((p, i) => {
       const mass = (limbMass * approxVolume(p.shape)) / vol;
       if (p.squish) {
-        buildSquish(builder, prize, { id: squishId(l.key, i), owner: body, shape: p.shape, at: p.at, rot: p.rot, mass, material: mat, opts: p.squish });
+        buildSquish(builder, prize, { id: squishId(l.key, i), owner: body, shape: p.shape, rigidShape: solid(p.shape), at: p.at, rot: p.rot, mass, material: mat, opts: p.squish });
       } else {
         builder.collider(body, solid(p.shape), { mass, material: mat, at: p.at, rot: p.rot });
       }

@@ -154,7 +154,7 @@ export class PrizeManager {
         continue;
       }
       // A soft part that ever blew up starts again from its rest shape.
-      for (const skin of prize.squish) if (!Number.isFinite(skin.positions()[0])) skin.rebuild();
+      for (const skin of prize.squish) if (skin.active && !Number.isFinite(skin.positions()[0])) skin.rebuild();
       const p = prize.position();
       const escaped = Math.abs(p.x) > hw || Math.abs(p.z) > hd || !Number.isFinite(p.y);
       if (p.y < WIN_DEPTH || escaped) {
